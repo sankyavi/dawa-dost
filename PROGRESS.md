@@ -16,14 +16,22 @@
 - Phase 4: chemist flow — prescription photo (compressed to 1600px) → extraction → editable Unverified
   cards (unclear fields red, Verify blocked), strip photo, voice note → editable transcript → highlighted
   field changes with per-field accept → verify with role + name; Records tab to re-verify existing medicines.
+- Phase 3: real providers behind env vars — `/api/llm` (Anthropic `claude-opus-5-5` via structured outputs,
+  server-side refusal fallback; thin OpenAI + Gemini adapters on the same prompts/schemas), `/api/transcribe`
+  (Wispr REST, 16 kHz WAV, dictionary context), `/api/warmup` (60 s keep-alive), `/api/sms` (Twilio, demo
+  numbers only). Mock stays a toggle and the automatic fallback. Local `/api` via Vite dev middleware.
 - Code review against vercel-labs react-best-practices: index maps, narrower store subscriptions,
   derived state instead of syncing effect, hoisted logo SVG, lazy-loaded demo controls + history.
 
 ## Mocked
-- Everything (STT, LLM, SMS) — real providers arrive in phase 3/5.
+- Live deployment is still all-mock until keys are set on Vercel (see README → Environment variables).
 
 ## Known issues
 - Deployed: https://dawa-dost-two.vercel.app (all providers mock until env vars are set).
 - DEMO_CAREGIVER_PHONE / DEMO_CHEMIST_PHONE not set on Vercel yet.
 - Not yet tested on real Android / iPhone devices.
-- Real providers (phase 3: /api/transcribe, /api/llm, /api/sms) still to build.
+- Real providers are untested against live APIs (no keys yet). Wispr: Hindi/Hinglish support and the WAV-vs-raw-PCM
+  question are unconfirmed in its docs; no "disable rewriting" option exists.
+- `claude-opus-5-5` at low effort may add 2–4 s per question; set `ANTHROPIC_MODEL` to trade quality for speed.
+- `/api/llm` has no rate limiting — fine for a demo, not for public use.
+- Twilio to Indian numbers needs DLT registration; trial accounts only reach verified numbers.
