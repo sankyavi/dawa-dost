@@ -5,9 +5,10 @@ import { PatientHome } from './screens/PatientHome'
 import { EmergencyPanel } from './screens/EmergencyPanel'
 import { ReminderCard } from './screens/ReminderCard'
 import { StartGate } from './components/StartGate'
-import { Chemist } from './screens/Chemist'
+import { SubTabs } from './components/SubTabs'
 
 const DemoControls = lazy(() => import('./screens/DemoControls').then((m) => ({ default: m.DemoControls })))
+const Chemist = lazy(() => import('./screens/Chemist').then((m) => ({ default: m.Chemist })))
 const History = lazy(() => import('./screens/History').then((m) => ({ default: m.History })))
 
 export function App() {
@@ -18,7 +19,13 @@ export function App() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
       <Header />
-      <main className="flex flex-1 flex-col px-4">{role === 'patient' ? <Patient /> : <Chemist />}</main>
+      <main className="flex flex-1 flex-col px-4">{role === 'patient' ? (
+          <Patient />
+        ) : (
+          <Suspense fallback={<p className="py-8 text-center text-ink-2">Loading…</p>}>
+            <Chemist />
+          </Suspense>
+        )}</main>
       <ReminderCard />
       <EmergencyPanel />
       <StartGate />
@@ -46,23 +53,6 @@ function Patient() {
       />
       {tab === 'home' ? <PatientHome /> : <div className="pb-8"><Suspense fallback={<p className="py-8 text-center text-ink-2">Loading…</p>}><History /></Suspense></div>}
     </>
-  )
-}
-
-export function SubTabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
-  return (
-    <nav className="mt-2 flex gap-2" aria-label="Sections">
-      {options.map(([v, text]) => (
-        <button
-          key={v}
-          onClick={() => onChange(v)}
-          aria-current={value === v ? 'page' : undefined}
-          className={`min-h-14 flex-1 border-b-4 px-2 text-lg font-bold ${value === v ? 'border-accent text-accent-2' : 'border-transparent text-ink-2'}`}
-        >
-          {text}
-        </button>
-      ))}
-    </nav>
   )
 }
 

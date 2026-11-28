@@ -1,3 +1,138 @@
+import { useState } from 'react'
+import { SubTabs } from '../components/SubTabs'
+import { MedPhoto } from '../components/MedPhoto'
+import { MedicineEditor } from '../components/MedicineEditor'
+import { VerifiedBadge } from '../components/StatusChip'
+import { label, verifierText } from '../conversation/replyBuilder'
+import { formatShortDate } from '../domain/time'
+import { useBlobUrl } from '../lib/useBlobUrl'
+import { discardDraft, extractFromImage, updateDraft, verifyAndSave } from '../store/chemist'
+import { useApp } from '../store/store'
+import type { Medicine } from '../../shared/types'
+
 export function Chemist() {
-  return <p className="py-10 text-center text-ink-2">Chemist flow — coming in phase 4.</p>
+  const tab = useApp((s) => s.chemistTab)
+  const set = useApp((s) => s.set)
+  const [toast, setToast] = useState('')
+  const onVerified = (m: Medicine) => {
+    setToast(`✓ ${label(m)} verified by ${verifierText(m, 'en')}, ${formatShortDate(m.verifiedBy!.at)}`)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  return (
+    <div className="pb-10">
+      <SubTabs
+        value={tab}
+        onChange={(v) => set({ chemistTab: v })}
+        options={[
+          ['upload', 'पर्ची · Prescription'],
+          ['record', 'दवा रिकॉर्ड · Records'],
+        ]}
+      />
+      {toast && (
+        <p role="status" className="rise mt-3 rounded-2xl bg-accent px-4 py-3 text-lg font-bold text-paper">
+          {toast}
+        </p>
+      )}
+      {tab === 'upload' ? <Upload onVerified={onVerified} /> : <Records onVerified={onVerified} />}
+    </div>
+  )
+}
+
+function Upload({ onVerified }: { onVerified: (m: Medicine) => void }) {
+  const drafts = useApp((s) => s.drafts)
+  const [rxKey, setRxKey] = useState<string>()
+  const [state, setState] = useState<'idle' | 'reading' | 'error'>('idle')
+  const rxUrl = useBlobUrl(rxKey)
+
+  const run = async (file: Blob) => {
+    setState('reading')
+    try {
+      setRxKey(await extractFromImage(file))
+      setState('idle')
+    } catch (e) {
+      console.warn('[DawaDost] extraction failed', e)
+      setState('error')
+    }
+  }
+  const useSample = async () => run(await (await fetch('/demo/prescription.jpg')).blob())
+
+  return (
+    <div className="mt-4 space-y-4">
+      <section className="rounded-3xl border-2 border-line bg-card p-4">
+        <h2 className="font-display text-2xl font-extrabold">Prescription → cards</h2>
+        <p className="text-lg text-ink-2">Photograph the prescription. DawaDost reads it into cards marked <b>Unverified</b>. Check each one, then verify.</p>
+        <div className="mt-3 grid grid-cols-1 gap-2">
+          <label className="grid min-h-16 cursor-pointer place-items-center rounded-2xl bg-accent text-xl font-extrabold text-paper">
+            📷 Take / upload photo
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) void run(f)
+                e.target.value = ''
+              }}
+            />
+          </label>
+          <button onClick={() => void useSample()} className="min-h-14 rounded-2xl border-2 border-accent font-bold text-accent-2">
+            Use sample prescription
+          </button>
+        </div>
+        {state === 'reading' && <p className="mt-3 font-bold" aria-live="polite">Reading prescription…</p>}
+        {state === 'error' && <p className="mt-3 font-bold text-danger-2">Couldn’t read that photo. Try again in better light.</p>}
+        {rxUrl && <img src={rxUrl} alt="Uploaded prescription" className="mt-3 max-h-64 w-full rounded-xl border border-line object-contain" />}
+      </section>
+
+      {drafts.length > 0 && (
+        <p className="rounded-2xl border-2 border-dashed border-danger bg-danger-soft p-3 text-lg">
+          <b>{drafts.length} unverified card{drafts.length > 1 ? 's' : ''}.</b> The patient can’t ask about these until they’re verified. Red fields were unclear on the prescription.
+        </p>
+      )}
+      {drafts.map((d) => (
+        <MedicineEditor
+          key={d.draftId}
+          initial={d}
+          linked={!!d.linkedMedicineId}
+          onChange={updateDraft}
+          onDiscard={() => discardDraft(d.draftId)}
+          onVerify={(card, role, name) => onVerified(verifyAndSave(card, role, name))}
+        />
+      ))}
+    </div>
+  )
+}
+
+function Records({ onVerified }: { onVerified: (m: Medicine) => void }) {
+  const medicines = useApp((s) => s.medicines)
+  const [open, setOpen] = useState<string>()
+  return (
+    <div className="mt-4 space-y-3">
+      <p className="text-lg text-ink-2">Add a strip photo or voice note to any medicine. Saving re-verifies it under your name.</p>
+      {medicines.map((m) =>
+        open === m.id ? (
+          <MedicineEditor
+            key={m.id}
+            initial={m}
+            verifyLabel="Save & verify"
+            onDiscard={() => setOpen(undefined)}
+            onVerify={(card, role, name) => {
+              onVerified(verifyAndSave(card, role, name))
+              setOpen(undefined)
+            }}
+          />
+        ) : (
+          <button key={m.id} onClick={() => setOpen(m.id)} className="flex w-full items-center gap-3 overflow-hidden rounded-2xl border-2 border-line bg-card text-left">
+            <MedPhoto med={m} className="h-20 w-24 shrink-0" />
+            <span className="min-w-0 flex-1 py-2 pr-2">
+              <span className="block text-xl font-bold">{label(m)}</span>
+              <VerifiedBadge verified={m.status === 'verified'} by={m.verifiedBy ? `${verifierText(m, 'en')}, ${formatShortDate(m.verifiedBy.at)}` : undefined} />
+              <span className="block text-base text-ink-2">{m.recordingTranscript ? '🎙 voice note saved' : 'no voice note'} · tap to edit</span>
+            </span>
+          </button>
+        ),
+      )}
+    </div>
+  )
 }

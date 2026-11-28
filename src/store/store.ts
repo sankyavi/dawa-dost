@@ -10,6 +10,7 @@ import type {
   Turn,
 } from '../../shared/types'
 import type { Reply } from '../conversation/types'
+import type { DraftCard } from '../domain/chemist'
 import { SEED_PATIENT, seedMedicines } from '../domain/seed'
 import { istAt, istParts } from '../domain/time'
 
@@ -24,10 +25,7 @@ export interface DemoSettings {
   forceMockLlm: boolean
 }
 
-export interface Draft extends Medicine {
-  draftId: string
-  linkedMedicineId?: string
-}
+export type Draft = DraftCard
 
 export interface ReminderState {
   doseKeys: string[]

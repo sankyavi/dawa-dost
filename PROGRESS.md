@@ -13,6 +13,9 @@
   2-failure tappable fallback, disclaimer (spoken once + always shown), SMS log panel.
 - Phase 5 (early): demo-clock reminder scheduler, reminder card, le li / baad mein / khatam → refill SMS,
   unconfirmed after 30 demo-min.
+- Phase 4: chemist flow — prescription photo (compressed to 1600px) → extraction → editable Unverified
+  cards (unclear fields red, Verify blocked), strip photo, voice note → editable transcript → highlighted
+  field changes with per-field accept → verify with role + name; Records tab to re-verify existing medicines.
 - Code review against vercel-labs react-best-practices: index maps, narrower store subscriptions,
   derived state instead of syncing effect, hoisted logo SVG, lazy-loaded demo controls + history.
 
@@ -20,6 +23,7 @@
 - Everything (STT, LLM, SMS) — real providers arrive in phase 3/5.
 
 ## Known issues
-- Not yet deployed: needs `npx vercel login`.
+- Deployed: https://dawa-dost-two.vercel.app (all providers mock until env vars are set).
+- DEMO_CAREGIVER_PHONE / DEMO_CHEMIST_PHONE not set on Vercel yet.
 - Not yet tested on real Android / iPhone devices.
-- Chemist flow (phase 4) and real providers (phase 3) still to build.
+- Real providers (phase 3: /api/transcribe, /api/llm, /api/sms) still to build.

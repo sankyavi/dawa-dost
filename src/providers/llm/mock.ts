@@ -23,7 +23,11 @@ export function mockMerge(card: Medicine, transcript: string): Partial<Medicine>
   const out: Partial<Medicine> = {}
 
   const times = (Object.entries(TIMES_OF_DAY) as [TimeOfDay, string[]][]).filter(([, syns]) => hasAny(t, syns)).map(([k]) => k)
-  if (times.length) out.times = times
+  // "raat khane ke baad" (after dinner) is the 20:30 evening slot; plain "raat"/bedtime stays night.
+  if (times.includes('night') && hasAny(t, ['raat khane', 'raat ko khane', 'raat ke khane', 'dinner', 'रात खाने', 'रात को खाने', 'रात के खाने'])) {
+    times.splice(times.indexOf('night'), 1, 'evening')
+  }
+  if (times.length) out.times = [...new Set(times)]
 
   if (hasAny(t, ['khali pet', 'खाली पेट', 'empty stomach', 'khane se pehle', 'खाने से पहले', 'nashte se pehle', 'नाश्ते से पहले', 'before food', 'before breakfast'])) out.food = 'before'
   else if (hasAny(t, ['koi farak nahi', 'कोई फर्क नहीं', 'kabhi bhi', 'anytime', 'any time'])) out.food = 'any'
@@ -43,7 +47,7 @@ export function mockMerge(card: Medicine, transcript: string): Partial<Medicine>
   const nick = /(\p{L}+)\s+(wali|waali|वाली)/u.exec(t)
   if (nick && !['ki', 'की', 'yeh', 'यह'].includes(nick[1]!)) {
     const nn = `${nick[1]} wali`
-    if (!card.nicknames.some((x) => normalize(x) === normalize(nn))) out.nicknames = [...card.nicknames, nn]
+    if (!card.nicknames.some((x) => normalize(x).includes(normalize(nn)))) out.nicknames = [...card.nicknames, nn]
   }
 
   const look: { tablet?: string; strip?: string } = {}
@@ -51,8 +55,12 @@ export function mockMerge(card: Medicine, transcript: string): Partial<Medicine>
     const color = canonicalOf(COLORS, w)[0]
     if (!color) return
     const next = ws.slice(i + 1, i + 3).join(' ')
-    if (hasAny(next, STRIP_WORDS)) look.strip = `${color} strip`
-    else if (hasAny(next, TABLET_WORDS)) look.tablet = color
+    // Keep the existing richer description ("yellow oval") when the colour already matches.
+    if (hasAny(next, STRIP_WORDS)) {
+      if (!canonicalOf(COLORS, card.appearance.strip).includes(color)) look.strip = `${color} strip`
+    } else if (hasAny(next, TABLET_WORDS)) {
+      if (!canonicalOf(COLORS, card.appearance.tablet).includes(color)) look.tablet = color
+    }
   })
   if (look.tablet || look.strip) out.appearance = { tablet: look.tablet ?? card.appearance.tablet, strip: look.strip ?? card.appearance.strip }
 
@@ -60,6 +68,14 @@ export function mockMerge(card: Medicine, transcript: string): Partial<Medicine>
   if (dur) out.durationDays = Number(dur[1])
   return out
 }
+
+/** Sample chemist voice notes for mock STT on the chemist screen. */
+export const SAMPLE_CHEMIST_NOTES: string[] = [
+  'Yeh gas wali goli hai. Subah khali pet, nashte se pehle ek goli. Peeli goli, neeli strip.',
+  'Yeh sugar wali goli hai. Ek goli subah nashte ke baad aur ek raat khane ke baad. Safed goli, laal strip.',
+  'Yeh BP wali goli hai. Roz subah ek goli. Chhoti safed goli, laal strip.',
+  'Yeh cholesterol wali hai. Raat ko sone se pehle ek goli. Gulabi goli, silver strip.',
+]
 
 export const mockLlm: Llm = {
   async extractPrescription() {
