@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Mukta', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-display: 'Fraunces', 'Mukta', Georgia, serif;
+
+  /* Warm chemist-shop palette: paper, ink, one strong green accent. */
+  --color-paper: #f6efe3;
+  --color-paper-2: #efe5d3;
+  --color-card: #fffaf1;
+  --color-ink: #2a211a;
+  --color-ink-2: #5b4d40; /* AA on paper */
+  --color-line: #dccdb6;
+  --color-accent: #0e5e47; /* chemist green */
+  --color-accent-2: #0a4635;
+  --color-accent-soft: #dcebe2;
+  --color-saffron: #c9731c;
+  --color-saffron-soft: #f8e6cf;
+  --color-danger: #b3261e;
+  --color-danger-2: #8c1d17;
+  --color-danger-soft: #fbe3e0;
+  --color-review: #fde7e4;
+
+  --text-base: 1.25rem; /* 20px body minimum */
+  --text-base--line-height: 1.5;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  min-height: 100dvh;
+  background-color: var(--color-paper);
+  /* subtle paper grain */
+  background-image: radial-gradient(rgba(91, 77, 64, 0.06) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+/* Hold-to-talk: stop iOS long-press selection/callout */
+.no-callout {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+/* Prescription-pad rule lines for cards */
+.ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2.2rem,
+    rgba(14, 94, 71, 0.07) 2.2rem,
+    rgba(14, 94, 71, 0.07) calc(2.2rem + 1px)
+  );
+}
+
+/* Perforated strip edge */
+.perforated {
+  background-image: radial-gradient(circle at 6px 50%, var(--color-paper) 3px, transparent 3.5px);
+  background-size: 14px 100%;
+  background-repeat: repeat-x;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+.listening-ring {
+  animation: pulse-ring 1.4s ease-out infinite;
+}
+@keyframes rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.rise {
+  animation: rise 0.25s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-saffron);
+  outline-offset: 2px;
+}
