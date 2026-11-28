@@ -16,6 +16,7 @@ import {
   levenshtein,
   normalize,
   phraseRegex,
+  wordIndex,
   words,
 } from './normalize'
 
@@ -106,15 +107,15 @@ interface AppearanceCue {
 function appearanceCues(text: string): AppearanceCue[] {
   const ws = words(text)
   const cues: AppearanceCue[] = []
-  const lookup = (table: Record<string, string[]>, w: string) =>
-    Object.entries(table).find(([k, syns]) => [k, ...syns].some((s) => normalize(s) === w))?.[0]
+  const colors = wordIndex(COLORS)
+  const shapes = wordIndex(SHAPES)
   ws.forEach((w, i) => {
     const next = ws.slice(i + 1, i + 3).join(' ')
     const target: AppearanceCue['target'] = hasAny(next, STRIP_WORDS) ? 'strip' : hasAny(next, TABLET_WORDS) ? 'tablet' : 'any'
-    const color = lookup(COLORS, w)
+    const color = colors.get(w)
     if (color) cues.push({ kind: 'color', value: color, target })
-    const shape = lookup(SHAPES, w)
-    if (shape) cues.push({ kind: 'shape', value: shape, target: shape === 'capsule' ? 'tablet' : 'tablet' })
+    const shape = shapes.get(w)
+    if (shape) cues.push({ kind: 'shape', value: shape, target: 'tablet' })
   })
   return cues
 }

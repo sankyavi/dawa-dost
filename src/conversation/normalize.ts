@@ -96,6 +96,18 @@ export const NAME_VARIANTS: Record<string, string[]> = {
   pantoprazole: ['पैंटोप्राजोल', 'पेंटोप्राजोल', 'पैन्टोप्राजोल', 'pantop', 'pan 40', 'pan d'],
 }
 
+/** word → canonical key, built once per table (O(1) lookups instead of re-normalising synonyms per word). */
+const wordIndexCache = new WeakMap<Record<string, string[]>, Map<string, string>>()
+export function wordIndex(table: Record<string, string[]>): Map<string, string> {
+  let idx = wordIndexCache.get(table)
+  if (!idx) {
+    idx = new Map()
+    for (const [key, syns] of Object.entries(table)) for (const s of [key, ...syns]) idx.set(normalize(s), key)
+    wordIndexCache.set(table, idx)
+  }
+  return idx
+}
+
 /** Canonical concept for a free-text field (e.g. record.purpose "blood pressure" → "bp"). */
 export function canonicalOf(table: Record<string, string[]>, text: string): string[] {
   const t = normalize(text)

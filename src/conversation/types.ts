@@ -1,4 +1,5 @@
-import type { Lang, TimeOfDay } from '../../shared/types'
+import type { TimeOfDay } from '../../shared/types'
+import type { TemplateLang } from './lang'
 
 export type ReplyButton = 'play_recording' | 'simple_explanation' | 'call_chemist'
 export type ReplyKind =
@@ -14,7 +15,7 @@ export type ReplyKind =
 export interface Reply {
   kind: ReplyKind
   text: string
-  lang: Lang
+  lang: TemplateLang
   /** Medicines whose photos accompany the reply. */
   medicineIds: string[]
   /** Tappable choices (medicine ids), in spoken order. */

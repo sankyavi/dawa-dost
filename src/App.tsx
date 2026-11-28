@@ -1,19 +1,68 @@
-import { useRef } from 'react'
+import { Suspense, lazy, useRef } from 'react'
+import { LogoMark } from './components/LogoMark'
 import { useApp } from './store/store'
-import { DemoControls } from './screens/DemoControls'
+import { PatientHome } from './screens/PatientHome'
+import { EmergencyPanel } from './screens/EmergencyPanel'
+import { ReminderCard } from './screens/ReminderCard'
+import { StartGate } from './components/StartGate'
+import { Chemist } from './screens/Chemist'
+
+const DemoControls = lazy(() => import('./screens/DemoControls').then((m) => ({ default: m.DemoControls })))
+const History = lazy(() => import('./screens/History').then((m) => ({ default: m.History })))
 
 export function App() {
   const hydrated = useApp((s) => s.hydrated)
   const role = useApp((s) => s.role)
+  const demoOpen = useApp((s) => s.demoOpen)
   if (!hydrated) return <div className="p-8 text-center text-ink-2">Loading…</div>
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
       <Header />
-      <main className="flex-1 px-4 pb-8">
-        {role === 'patient' ? <p className="py-10 text-center">Patient home</p> : <p className="py-10 text-center">Chemist</p>}
-      </main>
-      <DemoControls />
+      <main className="flex flex-1 flex-col px-4">{role === 'patient' ? <Patient /> : <Chemist />}</main>
+      <ReminderCard />
+      <EmergencyPanel />
+      <StartGate />
+      {demoOpen ? (
+        <Suspense fallback={null}>
+          <DemoControls />
+        </Suspense>
+      ) : null}
     </div>
+  )
+}
+
+function Patient() {
+  const tab = useApp((s) => s.patientTab)
+  const set = useApp((s) => s.set)
+  return (
+    <>
+      <SubTabs
+        value={tab}
+        onChange={(v) => set({ patientTab: v })}
+        options={[
+          ['home', 'होम · Home'],
+          ['history', 'दवाइयाँ और इतिहास · List & history'],
+        ]}
+      />
+      {tab === 'home' ? <PatientHome /> : <div className="pb-8"><Suspense fallback={<p className="py-8 text-center text-ink-2">Loading…</p>}><History /></Suspense></div>}
+    </>
+  )
+}
+
+export function SubTabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <nav className="mt-2 flex gap-2" aria-label="Sections">
+      {options.map(([v, text]) => (
+        <button
+          key={v}
+          onClick={() => onChange(v)}
+          aria-current={value === v ? 'page' : undefined}
+          className={`min-h-14 flex-1 rounded-xl border-b-4 px-2 text-lg font-bold ${value === v ? 'border-accent text-accent-2' : 'border-transparent text-ink-2'}`}
+        >
+          {text}
+        </button>
+      ))}
+    </nav>
   )
 }
 
@@ -34,9 +83,7 @@ function Header() {
     <header className="sticky top-0 z-20 border-b border-line bg-paper/95 px-4 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 backdrop-blur">
       <div className="flex items-center justify-between gap-3">
         <button onClick={onLogo} className="flex min-h-14 items-center gap-2 text-left" aria-label="DawaDost">
-          <span aria-hidden className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-paper">
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor"><rect x="9.5" y="3" width="5" height="18" rx="1.2"/><rect x="3" y="9.5" width="18" height="5" rx="1.2"/></svg>
-          </span>
+          <LogoMark />
           <span className="leading-tight">
             <span className="font-display block text-2xl font-extrabold tracking-tight text-accent-2">DawaDost</span>
             <span className="block text-sm text-ink-2">दवादोस्त</span>
