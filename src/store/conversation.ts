@@ -105,7 +105,8 @@ export async function tapMedicine(medicineId: string): Promise<void> {
 
 async function applyResult(result: StepResult & { emergency?: boolean }, transcript: string): Promise<void> {
   const s = getApp()
-  s.set({ conv: result.state, lastReply: result.reply })
+  // Reply is ready: release `busy` now so the patient can interrupt while it is being spoken.
+  s.set({ conv: result.state, lastReply: result.reply, busy: false })
   if (result.effects.some((e) => e.type === 'emergency')) {
     openEmergency(transcript, result.reply.lang)
     return

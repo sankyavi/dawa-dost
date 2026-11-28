@@ -123,7 +123,7 @@ export const R = {
   chooseAmong(ms: Medicine[], lang: T): string {
     const strips = new Set(ms.map((m) => normalize(m.appearance.strip)))
     const shared = strips.size === 1 ? ms[0]!.appearance.strip : undefined
-    const list = ms.map((m, i) => `${ORD[lang][i] ?? i + 1}: ${label(m)}, ${purposeShort(m, lang)}.`).join(' ')
+    const list = ms.map((m, i) => `${ORD[lang][i] ?? i + 1}: ${label(m)}, ${purposeShort(m, lang)}${lang === 'hi' ? '।' : '.'}`).join(' ')
     if (lang === 'hi') {
       const head = shared ? `आपकी ${ms.length} दवाइयाँ ${stripLook(shared, 'hi')} में हैं।` : `${ms.length} दवाइयाँ मिलती-जुलती हैं।`
       return `${head} ${list} कौन सी?`

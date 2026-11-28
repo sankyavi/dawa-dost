@@ -12,10 +12,12 @@ export function StartGate() {
   const name = useApp((s) => s.patient.name)
   const [working, setWorking] = useState(false)
   if (started) return null
-  const start = async () => {
+  const start = () => {
     setWorking(true)
     tts.unlock() // must run synchronously inside the tap
-    await initAudio() // mic permission; failure is fine (text input still works)
+    // Ask for the mic inside the gesture, but never block on the permission prompt:
+    // a user who ignores it must still get in (text input works without a mic).
+    void initAudio()
     const s = getApp()
     s.set({ started: true })
     startScheduler()
@@ -44,7 +46,7 @@ export function StartGate() {
           </div>
         </div>
         <button
-          onClick={() => void start()}
+          onClick={start}
           disabled={working}
           className="mt-8 min-h-20 w-full rounded-3xl bg-accent text-2xl font-extrabold text-paper shadow-[0_6px_0_0_#0a4635] active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635]"
         >
