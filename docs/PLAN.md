@@ -1,7 +1,7 @@
 # DawaDost: technical overview, gaps and implementation plan
 
 Living document, updated as decisions are made. Last updated: **2026-12-12**.
-Related: [README](../README.md) (setup, safety model) · [PROGRESS](../PROGRESS.md) (what's built).
+Related: [README](../README.md) (setup, safety model) · [PROGRESS](../PROGRESS.md) (what's built) · [STRATEGY](STRATEGY.md) (business model, roadmap stages).
 
 **Status in one line:** the hackathon prototype works end to end in mock mode (36/36 tests pass).
 The real providers have never been run against live APIs. There's no backend, no login, and no
@@ -79,8 +79,9 @@ Status: `open` · `in progress` · `done` · `decided` (decision recorded, work 
 | G19 | P2 | Workflow | Remote verification: patient or caregiver photographs the prescription, chemist approves remotely. Depends on G1, G2. | n/a | open |
 | G20 | P2 | Extraction UX | No crop of the source image next to each field; no "approve all clean cards". | n/a | open |
 | G21 | P2 | Process | No BMAD documents, agent rules or `CLAUDE.md`; work goes from phases straight to code. | No `docs/` before this file | in progress (D3) |
-| G22 | P3 | TTS | Voice quality depends on the device; no cloud voice option behind `TextToSpeech`. | [interfaces.ts](../src/providers/interfaces.ts) | open |
+| G22 | P3 | TTS | Voice quality depends on the device; no cloud voice option behind `TextToSpeech`. **Becomes P1 when the WhatsApp plan starts** (voice replies generated on the server; see PLAN-whatsapp.md). | [interfaces.ts](../src/providers/interfaces.ts) | open |
 | G23 | P2 | Latency | `claude-opus-5-5` may add 2–4 s per question; no latency budget or measurement. | PROGRESS | open |
+| G24 | P1 | Channel | No WhatsApp channel (planned as the main patient channel). | Tracked separately in [PLAN-whatsapp.md](PLAN-whatsapp.md) | planned (D4) |
 
 ---
 
@@ -137,11 +138,18 @@ Milestones are ordered by risk. M0 and M1 need no new infrastructure and can sta
 - [ ] **G14** Error tracking and provider metrics (latency, failure rate, fallback rate).
 - [ ] **G16** Accessibility audit with elderly users.
 
+### M7: WhatsApp channel → see [PLAN-whatsapp.md](PLAN-whatsapp.md)
+Not part of the web MVP. Tracked in its own plan (phases W0–W7, work items WA-*). Its long-lead items (Meta policy check, business verification) can start alongside the MVP.
+
 ### Process track: lighter BMAD (decided, D3)
 Adopt the parts that protect safety and give agents shared context; skip the role-by-role handoffs for now.
 - [x] **G21 (M0)** [CLAUDE.md](../CLAUDE.md) with the safety rules + [architecture.md](architecture.md) written up from the code; story template in [stories/_template.md](stories/_template.md).
 - [ ] **G21 (from M2)** One story file per piece of work (`docs/stories/`), with acceptance criteria.
 - [ ] **G21 (from M2)** QA gate: risk profile + test design for any change to `pipeline`, `replyBuilder`, `emergency` or extraction.
+- [ ] **G21 (before M2)** Tools that carry out the gate (also reused by the WhatsApp plan):
+  - `safety-gate` skill (`.claude/skills/safety-gate/SKILL.md`): the CLAUDE.md gate as a step-by-step checklist with commands, PASS/CONCERNS/FAIL criteria, and the result format written into the story.
+  - `safety-qa` subagent (`.claude/agents/safety-qa.md`): runs the gate on a story or diff; may edit tests and the story's QA section only, never app code.
+  - Golden conversation tests: scripted conversations from `src/conversation/utterances.ts`, with expected `Reply` objects saved and checked on every change (Hindi + English). The WhatsApp plan later extends these into web-vs-WhatsApp parity tests (`parity-testing` skill).
 - [ ] **G21 (before pilot)** Requirement → test traceability for each safety claim in the README.
 - **Move to full BMAD** (PRD, separate PO/SM roles, document splitting, BMAD config) if more developers or agents work in parallel, or a pilot partner or regulator needs formal traceability.
 
@@ -154,6 +162,7 @@ Adopt the parts that protect safety and give agents shared context; skip the rol
 | D1 | 2026-12-12 | Prescriptions are entered **automatically** from a photo, but a chemist, doctor or caregiver **must still approve** before a medicine is used. Aim for one-tap approval when nothing is flagged. | A misread strength or lookalike drug becomes a confident spoken instruction to an elderly patient; approval gives a named, accountable person. |
 | D2 | 2026-12-12 | Use **vision-LLM extraction**, not classic OCR plus parsing. | Handwritten Indian prescriptions and abbreviations (1-0-1, BD, AC/PC); a vision model reads them and returns structured fields in one step. Already built. |
 | D3 | 2026-12-12 | Adopt a **lighter BMAD**: `CLAUDE.md` + architecture doc now; story files + a QA gate on safety code from M2; requirement → test traceability before the pilot. No separate PO/SM/Analyst roles, document splitting or BMAD config. Revisit if more developers or agents work in parallel, or a partner or regulator needs formal traceability (Q6). | One developer plus an agent on ≈3k lines doesn't need the full handoff chain; the value is in shared written context for agents and gates on the safety code. |
+| D4 | 2026-12-12 | **WhatsApp will be the main patient channel** (no install, no patient onboarding); the web app becomes the chemist console + fallback. Work continues on the web MVP for now; WhatsApp gets its own plan: [PLAN-whatsapp.md](PLAN-whatsapp.md). | Fits how the target users already communicate; keeps this plan focused on the MVP. |
 
 ## 5. Open questions
 - **Q1** Database: Postgres (e.g. Neon via the Vercel Marketplace) or a backend-as-a-service like Supabase?
@@ -165,6 +174,10 @@ Adopt the parts that protect safety and give agents shared context; skip the rol
   requirement → test traceability is needed before a pilot.
 
 ## 6. Changelog
+- **2026-12-12:** Added STRATEGY.md (B2B2C, roadmap stages, pilot hypotheses) and a strategy deck; linked here.
+- **2026-12-12:** Added the `safety-gate` skill, `safety-qa` agent and golden conversation tests to the process track (before M2); they were only in PLAN-whatsapp.md.
+- **2026-12-12:** D4: WhatsApp is the future main channel; moved its details (M7, Q7–Q9) to PLAN-whatsapp.md; G24 now points there.
+- **2026-12-12:** WhatsApp channel proposed: G24, milestone M7, Q7–Q9; G22 becomes P1 if M7 goes ahead.
 - **2026-12-12:** D3 lighter BMAD decided; added CLAUDE.md, docs/architecture.md, docs/stories/_template.md; G21 in progress; Q5 closed.
 - **2026-12-12:** Process track changed to a lighter BMAD (recommendation, pending Q5); added Q5 and Q6.
 - **2026-12-12:** Document created from the repo review: overview, gaps G1–G23, milestones M0–M6, decisions D1–D2.

@@ -4,8 +4,9 @@ A voice-first medicine companion. Patients ask about their medicines by voice (H
 answers built **only from records a chemist, doctor or caregiver has verified**. A wrong answer here is a patient-safety
 bug, not a cosmetic one.
 
-Read before working: [docs/architecture.md](docs/architecture.md) (module map) · [docs/PLAN.md](docs/PLAN.md) (gaps G*,
-milestones M*, decisions D*). Keep PLAN.md updated when a gap, decision or milestone item changes.
+Read before working: [docs/architecture.md](docs/architecture.md) (module map) · [docs/PLAN.md](docs/PLAN.md) (web MVP: gaps G*,
+milestones M*, decisions D*) · [docs/PLAN-whatsapp.md](docs/PLAN-whatsapp.md) (future main channel: WA-*, W*, WD*).
+Keep the matching plan updated when a gap, decision or milestone item changes; WhatsApp items go only in PLAN-whatsapp.md.
 
 ## Safety rules (never break these)
 1. **The LLM never writes dose, timing, strength or food text for patients.** Those sentences come only from templates in

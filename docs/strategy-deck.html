@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawaDost strategy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&amp;display=swap">
+<style>
+
+* { margin: 0; }
+html, body { height: 100%; background: #0B1F1C; overflow: hidden; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage > section { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; box-sizing: border-box; overflow: hidden; }
+#stage > section:not(.active) { display: none; }
+h1 { font-size: 96px; } h2 { font-size: 64px; } h3 { font-size: 44px; }
+aside { display: none; }
+ul { margin: 0; }
+table { border-collapse: collapse; }
+table.t td { border-bottom: 1px solid #0F3B3622; }
+svg.arrow { width: 72px; height: 24px; align-self: center; flex: none; color: #9A5212; }
+.wheel svg.lines { position: absolute; left: 0; top: 0; color: #F0A43A; }
+#bar { position: fixed; left: 0; bottom: 0; height: 4px; background: #E8962E; transition: width 200ms; }
+#hint { position: fixed; right: 16px; bottom: 12px; font: 14px/1.4 system-ui, sans-serif; color: #9DBDB7; opacity: .8; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 40vh; overflow: auto; background: #0F3B36F2; color: #FBF7F0;
+  font: 20px/1.5 system-ui, sans-serif; padding: 20px 32px 28px; display: none; }
+#notes.on { display: block; }
+@media print {
+  html, body { height: auto; overflow: visible; background: none; }
+  @page { size: 1920px 1080px; margin: 0; }
+  #stage { position: static; transform: none !important; width: auto; height: auto; }
+  #stage > section, #stage > section:not(.active) { display: flex; position: relative; page-break-after: always; break-after: page; }
+  .fragment { opacity: 1 !important; transform: none !important; }
+  .rise, .fade { animation: none !important; }
+  #bar, #hint, #notes { display: none !important; }
+}
+
+/* ---- deck.css ---- */
+body { font-family: 'Mukta', Arial, sans-serif; color: #3E4F4C; }
+section { padding: 128px 128px 160px; background: #FBF7F0; color: #3E4F4C; display: flex; flex-direction: column; counter-increment: page; }
+section.dark { background: #0F3B36; color: #C9DED9; }
+section.accent { background: #E8962E; color: #1F1A12; justify-content: center; }
+section.cover { padding: 128px; justify-content: center; }
+
+h1, h2, h3 { font-family: 'Baloo 2', Georgia, sans-serif; color: #0F3B36; }
+section.dark h1, section.dark h2, section.dark h3 { color: #FBF7F0; }
+section.accent h2 { color: #1F1A12; }
+p { font-size: 30px; line-height: 1.4; }
+
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #9A5212; margin-bottom: 12px; }
+section.dark .eyebrow { color: #F0A43A; }
+section.accent .eyebrow { color: #1F1A12; }
+.title { font-size: 64px; font-weight: 700; line-height: 1.1; margin-bottom: 48px; }
+.hero { font-size: 96px; font-weight: 800; line-height: 1.05; margin-bottom: 40px; }
+.lead { font-size: 30px; line-height: 1.45; }
+section.dark .lead { color: #C9DED9; }
+
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; }
+.foot p { font-size: 24px; color: #5A6966; }
+section.dark .foot p { color: #9DBDB7; }
+.foot .pnum::after { content: counter(page); }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 24px; }
+.card { background: #F3EBDD; border-radius: 24px; padding: 40px; display: flex; flex-direction: column; gap: 12px; }
+section.dark .card { background: #174A44; }
+.card h3 { font-size: 40px; font-weight: 700; line-height: 1.1; }
+.card .text { font-size: 30px; line-height: 1.4; }
+.card .label { font-size: 24px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #9A5212; }
+section.dark .card .label { color: #F0A43A; }
+.card .num { font-family: 'Baloo 2', Georgia, sans-serif; font-size: 64px; font-weight: 800; line-height: 1; color: #9A5212; }
+.ico { width: 56px; height: 56px; color: #9A5212; }
+section.dark .ico { color: #F0A43A; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0px); } }
+.rise { animation: rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.fade { animation: fadein 400ms ease both; animation-delay: calc(var(--i, 0) * 90ms); }
+.fragment { opacity: 0; transform: translateY(16px); transition: opacity 400ms ease, transform 400ms ease; }
+.fragment.visible { opacity: 1; transform: translateY(0px); }
+
+/* cover */
+.cover-row { display: flex; gap: 80px; align-items: center; }
+.cover-text { flex: 1; display: flex; flex-direction: column; }
+.brand { font-family: 'Baloo 2', Georgia, sans-serif; font-size: 40px; font-weight: 700; color: #F0A43A; margin-bottom: 24px; }
+.date { font-size: 24px; color: #9DBDB7; margin-top: 48px; }
+.chat { width: 600px; display: flex; flex-direction: column; gap: 24px; }
+.bubble { border-radius: 28px; padding: 28px 32px; display: flex; flex-direction: column; gap: 8px; }
+.bubble.patient { background: #1F5A52; align-self: flex-end; width: 520px; }
+.bubble.reply { background: #FBF7F0; width: 560px; }
+.bubble .meta { font-size: 24px; color: #C9DED9; }
+.bubble .msg { font-size: 30px; line-height: 1.4; color: #FBF7F0; }
+.bubble.reply .meta { color: #5A6966; }
+.bubble.reply .msg { color: #0F3B36; }
+
+/* flow arrows between step cards */
+.steps { display: flex; align-items: stretch; }
+.steps .card { flex: 1; }
+.arrow { width: 72px; height: 0px; align-self: center; color: #9A5212; border-width: 4px; }
+
+/* checklist rows */
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 64px; }
+.check { display: flex; gap: 24px; align-items: flex-start; }
+.check .text { font-size: 30px; line-height: 1.4; flex: 1; }
+.check .ico { width: 44px; height: 44px; margin-top: 4px; }
+
+/* tables */
+table.t { width: 100%; font-size: 26px; color: #3E4F4C; }
+table.t th, table.t td { padding: 14px 20px; }
+table.t tr.head { background: #0F3B36; }
+table.t th { color: #FBF7F0; text-align: left; font-weight: 700; }
+table.t tr.band { background: #F3EBDD; }
+table.t td.strong { font-weight: 700; color: #0F3B36; }
+
+/* statement */
+.statement { font-size: 96px; font-weight: 800; line-height: 1.05; margin-bottom: 40px; width: 1500px; }
+.statement-sub { font-size: 30px; line-height: 1.45; color: #1F1A12; width: 1200px; }
+
+/* flywheel */
+.wheel { position: relative; width: 1664px; height: 540px; }
+.wheel .card { position: absolute; width: 640px; box-sizing: border-box; padding: 32px; gap: 8px; }
+.wheel .text { font-size: 28px; line-height: 1.35; }
+.wheel-mid { position: absolute; left: 672px; top: 222px; width: 320px; font-size: 24px; line-height: 1.35; text-align: center; color: #F0A43A; font-weight: 700; }
+.loop { color: #F0A43A; border-width: 4px; }
+
+/* costs */
+.split { display: flex; gap: 64px; align-items: flex-start; }
+.split .col { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+.costs { font-size: 30px; line-height: 1.4; padding-left: 36px; color: #3E4F4C; }
+.costs li { margin-bottom: 16px; }
+.lever { background: #0F3B36; border-radius: 24px; padding: 48px; display: flex; flex-direction: column; gap: 16px; width: 760px; }
+.lever h3 { font-size: 40px; font-weight: 700; color: #FBF7F0; line-height: 1.1; }
+.lever .text { font-size: 30px; line-height: 1.4; color: #C9DED9; }
+.lever .label { font-size: 24px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #F0A43A; }
+
+/* roadmap */
+.stage { background: #F3EBDD; border-radius: 24px; padding: 32px; display: flex; flex-direction: column; gap: 10px; border-top: 8px solid #E8962E; }
+.stage h3 { font-size: 40px; font-weight: 700; line-height: 1.1; margin-bottom: 6px; }
+.stage .label { font-size: 24px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #9A5212; }
+.stage .part { font-size: 24px; font-weight: 700; color: #0F3B36; margin-top: 8px; }
+.stage ul { font-size: 24px; line-height: 1.35; padding-left: 28px; color: #3E4F4C; }
+
+/* lists in cards */
+.card ul { font-size: 28px; line-height: 1.4; padding-left: 32px; }
+.card li { margin-bottom: 10px; }
+
+/* ---- viewer overrides (after deck.css so they win) ---- */
+
+.foot .pnum::after { content: none; }
+
+</style>
+</head>
+<body>
+<!-- Generated by docs/deck/build.py from docs/deck/. Edit the sources there, then rebuild. -->
+<div id="stage">
+<section id="cover" class="dark cover">
+<div class="cover-row">
+<div class="cover-text">
+<p class="brand rise" lang="hi" style="--i:0">दवादोस्त · DawaDost</p>
+<h1 class="hero rise" style="--i:1">Your chemist’s voice, on WhatsApp</h1>
+<p class="lead rise" style="--i:2">A voice-first medicine companion for chronic-care patients in India. Answers come only from what their own chemist has verified.</p>
+<p class="date rise" style="--i:3">Strategy · December 2026</p>
+</div>
+<div class="chat">
+<div class="bubble patient rise" style="--i:4">
+<p class="meta">Patient · voice note</p>
+<p class="msg">“Red strip wali sugar ki goli kab leni hai?”</p>
+</div>
+<div class="bubble reply rise" style="--i:5">
+<p class="meta">DawaDost · from the verified record</p>
+<p class="msg" lang="hi">Metformin 500 mg: 1 गोली, सुबह 8:30 और रात 8:30, खाने के बाद।</p>
+<p class="meta">Verified by Chemist Ramesh</p>
+</div>
+</div>
+</div>
+<aside>DawaDost lets patients ask about their medicines by voice, in their own words and language, on WhatsApp. The patient asks “when do I take the red-strip sugar pill?” in Hinglish; the answer is built from a template filled with the record their chemist verified, never written by the AI.</aside>
+</section>
+<section id="problem">
+<p class="eyebrow">The problem</p>
+<h2 class="title">Chronic patients are on their own at 8:30 pm</h2>
+<div class="grid2">
+<div class="card rise" style="--i:0">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+<h3>Many medicines, many years</h3>
+<p class="text">Diabetes, blood pressure, thyroid, cholesterol: several tablets a day, often for life.</p>
+</div>
+<div class="card rise" style="--i:1">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+<h3>Doses go wrong</h3>
+<p class="text">Wrong time, before vs after food, missed doses, stopping early.</p>
+</div>
+<div class="card rise" style="--i:2">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+<h3>Labels they can’t read</h3>
+<p class="text">English prescriptions and strips; apps they won’t install or learn.</p>
+</div>
+<div class="card rise" style="--i:3">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+<h3>The local chemist is losing them</h3>
+<p class="text">Their trusted adviser, whose monthly refills now drift to e-pharmacy discounts.</p>
+</div>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>The question comes up at home, at dose time, when nobody is there to ask. Elderly and low-literacy patients won’t read English labels or install new apps. The person they trust is the neighbourhood chemist, who is also losing these patients’ steady monthly refills to e-pharmacies.</aside>
+</section>
+<section id="how">
+<p class="eyebrow">How it works</p>
+<h2 class="title">Verified once, answered every day</h2>
+<div class="steps">
+<div class="card rise" style="--i:0">
+<p class="num">1</p>
+<h3>Chemist verifies</h3>
+<p class="text">Photographs the prescription; AI fills in the medicine cards; the chemist checks and approves them.</p>
+<p class="label">“Verified by Chemist Ramesh”</p>
+</div>
+<svg class="arrow fade" style="--i:1" viewBox="0 0 72 24" aria-hidden="true"><defs><marker id="head-how1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><line x1="4" y1="12" x2="64" y2="12" stroke="currentColor" stroke-width="4" marker-end="url(#head-how1)"/></svg>
+<div class="card rise" style="--i:2">
+<p class="num">2</p>
+<h3>Patient asks by voice</h3>
+<p class="text">A WhatsApp voice note in Hindi, Hinglish or English, by name, nickname, purpose or look.</p>
+<p class="label">“Red strip wali goli kab leni hai?”</p>
+</div>
+<svg class="arrow fade" style="--i:3" viewBox="0 0 72 24" aria-hidden="true"><defs><marker id="head-how2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><line x1="4" y1="12" x2="64" y2="12" stroke="currentColor" stroke-width="4" marker-end="url(#head-how2)"/></svg>
+<div class="card rise" style="--i:4">
+<p class="num">3</p>
+<h3>DawaDost answers</h3>
+<p class="text">From the verified record only, as text and voice. Reminders at dose time; “le li” marks it taken.</p>
+<p class="label">Dose · time · before or after food</p>
+</div>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>Step 1 happens once per prescription, at the chemist’s counter or remotely from a photo. Steps 2 and 3 happen every day. The AI reads the prescription and understands the question, but every dose and timing sentence is filled in from the approved record.</aside>
+</section>
+<section id="safety" class="dark">
+<p class="eyebrow">Why trust it</p>
+<h2 class="title">Safety is the product</h2>
+<div class="checks">
+<div class="check rise" style="--i:0"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><p class="text">The AI never writes a dose. Every dose and time comes from fixed templates filled from the record.</p></div>
+<div class="check rise" style="--i:1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><p class="text">Only verified medicines are ever used. Unverified ones are refused, with “call your chemist”.</p></div>
+<div class="check rise" style="--i:2"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><p class="text">Emergency words are caught before any AI runs: Call 108 and a caregiver alert.</p></div>
+<div class="check rise" style="--i:3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><p class="text">Never identifies a pill by colour or shape alone: it always asks which one.</p></div>
+<div class="check rise" style="--i:4"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><p class="text">Side effects, stopping or changing a medicine: “ask your doctor or chemist”.</p></div>
+<div class="check rise" style="--i:5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><p class="text">A named, accountable person approves every record.</p></div>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>These rules are built into the code and covered by tests, not just policy. They are also what we sell: chemists, families and later hospitals and insurers buy DawaDost because it won’t make things up about medicines.</aside>
+</section>
+<section id="positioning">
+<p class="eyebrow">Positioning</p>
+<h2 class="title">One product, three promises</h2>
+<div class="grid3">
+<div class="card rise" style="--i:0">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+<p class="label">For patients</p>
+<p class="text">“Ask about your medicines in your own words, on WhatsApp. Answers come only from what your chemist checked.”</p>
+</div>
+<div class="card rise" style="--i:1">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+<p class="label">For chemists</p>
+<p class="text">“Keep your chronic-care patients: they take their medicines on time, and they come back to you for refills.”</p>
+</div>
+<div class="card rise" style="--i:2">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+<p class="label">For families</p>
+<p class="text">“Know your parent took their medicines, even from another city or country.”</p>
+</div>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>The patient uses it, the chemist pays for it, and the family is the second paying customer. Each promise is written for the person who hears it.</aside>
+</section>
+<section id="compare">
+<p class="eyebrow">What sets it apart</p>
+<h2 class="title">Built for people who won’t install an app</h2>
+<table class="t rise" style="--i:0">
+<tr class="head"><th style="width:22%">&#160;</th><th style="width:39%">DawaDost</th><th style="width:39%">Typical adherence apps and e-pharmacy reminders</th></tr>
+<tr><td class="strong">Interface</td><td>Voice notes in Hindi, Hinglish, English</td><td>Text, mostly English</td></tr>
+<tr class="band"><td class="strong">Install</td><td>None: it’s WhatsApp</td><td>App download and sign-up</td></tr>
+<tr><td class="strong">Source of truth</td><td>Approved by the patient’s own chemist</td><td>Self-entered or seller data</td></tr>
+<tr class="band"><td class="strong">Dose answers</td><td>Fixed templates; AI never writes a dose</td><td>Varies</td></tr>
+<tr><td class="strong">Local chemist</td><td>Strengthened: refills come back</td><td>Bypassed</td></tr>
+</table>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>Most adherence apps assume a literate, app-using patient who types in their own medicines. DawaDost meets elderly patients where they already are, takes its facts from a person they trust, and works for the chemist instead of around them.</aside>
+</section>
+<section id="model" class="accent" data-transition="fade">
+<p class="eyebrow">Business model</p>
+<h2 class="statement rise" style="--i:0">B2B2C: free for patients, paid for by chemists.</h2>
+<p class="statement-sub rise" style="--i:1">Families pay for peace of mind. Hospitals, insurers and employers come later, once we have outcome data.</p>
+<aside>Elderly patients in India rarely pay for apps, so patients never pay. The chemist already has to approve the medicines, so the chemist is both the first customer and the way patients arrive.</aside>
+</section>
+<section id="payers">
+<p class="eyebrow">Who pays</p>
+<h2 class="title">Free to use, paid for by those who gain</h2>
+<table class="t rise" style="--i:0">
+<tr class="head"><th style="width:28%">Payer</th><th style="width:44%">What they get</th><th style="width:28%">Role</th></tr>
+<tr><td class="strong">Patient</td><td>Answers and reminders in their language</td><td>Free, always</td></tr>
+<tr class="band"><td class="strong">Chemist or pharmacy chain</td><td>Refills come back, loyalty, a dashboard of refills due</td><td class="strong">Main revenue and distribution</td></tr>
+<tr><td class="strong">Family or caregiver</td><td>Missed-dose alerts, weekly report, several caregivers</td><td class="strong">Premium: second line</td></tr>
+<tr class="band"><td class="strong">Hospitals and clinics</td><td>Adherence after discharge</td><td>Later</td></tr>
+<tr><td class="strong">Insurers and employers</td><td>Chronic-care outcomes</td><td>Later, needs data</td></tr>
+<tr class="band"><td class="strong">Pharma support programmes</td><td>Adherence for their brands</td><td>Only behind a strict firewall, if at all</td></tr>
+</table>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>Chemists pay because refills are measurable money. Families, including children living abroad, pay for peace of mind. Pharma money would create a conflict of interest and falls under India’s pharma marketing code, so it only comes with a firewall that keeps brands out of the answers, or not at all.</aside>
+</section>
+<section id="flywheel" class="dark">
+<p class="eyebrow">Why chemists first</p>
+<h2 class="title">The chemist is the customer and the channel</h2>
+<div class="wheel">
+<svg class="lines fade" style="--i:1" width="1664" height="540" viewBox="0 0 1664 540" aria-hidden="true"><defs><marker id="head-flywheel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><line x1="652" y1="96" x2="1012" y2="96" stroke="currentColor" stroke-width="4" marker-end="url(#head-flywheel)"/><line x1="1344" y1="204" x2="1344" y2="328" stroke="currentColor" stroke-width="4" marker-end="url(#head-flywheel)"/><line x1="1012" y1="436" x2="652" y2="436" stroke="currentColor" stroke-width="4" marker-end="url(#head-flywheel)"/><line x1="320" y1="328" x2="320" y2="204" stroke="currentColor" stroke-width="4" marker-end="url(#head-flywheel)"/></svg>
+<div class="card rise" style="left:0px; top:0px; --i:0">
+<h3>1 · Chemist approves</h3>
+<p class="text">Checks the medicines and signs the patient up, in one visit</p>
+</div>
+<div class="card rise" style="left:1024px; top:0px; --i:2">
+<h3>2 · Patient uses it daily</h3>
+<p class="text">Asks by voice on WhatsApp, gets reminders, says “le li”</p>
+</div>
+<div class="card rise" style="left:1024px; top:340px; --i:4">
+<h3>3 · Doses get taken</h3>
+<p class="text">Adherence improves; “khatam” sends a refill request</p>
+</div>
+<div class="card rise" style="left:0px; top:340px; --i:6">
+<h3>4 · Refill comes back</h3>
+<p class="text">To the same chemist, not an e-pharmacy, so they sign up more</p>
+</div>
+<p class="wheel-mid fade" style="--i:7">Selling and onboarding happen in the same visit</p>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>Our safety model needs a chemist to approve the medicines anyway. That approval visit is also the sale and the patient’s onboarding. Refill reminders bring the patient back to the same shop, which is what makes the chemist keep paying and keep signing up more patients.</aside>
+</section>
+<section id="costs">
+<p class="eyebrow">Unit economics</p>
+<h2 class="title">What each patient costs, and the lever</h2>
+<div class="split">
+<div class="col rise" style="--i:0">
+<p class="lead">Running costs per patient per month:</p>
+<ul class="costs">
+<li>WhatsApp reminder templates, paid outside the 24-hour window</li>
+<li>Speech-to-text for each voice note</li>
+<li>AI interpretation for each question</li>
+<li>Voice replies generated on the server</li>
+</ul>
+</div>
+<div class="lever rise" style="--i:1">
+<p class="label">Design lever</p>
+<h3>Keep the 24-hour window open</h3>
+<p class="text">A daily “le li” reply keeps the window open, so the next reminders may cost less or nothing.</p>
+<p class="label">Price for chemists (to test)</p>
+<p class="text">Per shop per month [₹__], or per active patient [₹__]</p>
+</div>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>Prices are placeholders until the pilot. Check Meta’s current WhatsApp pricing for India before setting them. Designing for one patient reply a day is both good for adherence and good for cost.</aside>
+</section>
+<section id="roadmap">
+<p class="eyebrow">Roadmap</p>
+<h2 class="title">From MVP to scale, in four stages</h2>
+<div class="grid4">
+<div class="stage rise" style="--i:0">
+<p class="label">Now</p>
+<h3>MVP</h3>
+<p class="part">Product</p>
+<ul><li>Safety fixes</li><li>Real speech and AI providers</li><li>Backend and logins</li><li>Stronger prescription reading</li></ul>
+<p class="part">Business</p>
+<ul><li>Pick 3–5 pilot chemists</li><li>Start Meta business verification</li></ul>
+</div>
+<div class="stage fragment">
+<p class="label">Next</p>
+<h3>WhatsApp pilot</h3>
+<p class="part">Product</p>
+<ul><li>WhatsApp as the main channel</li><li>Reminders and “le li” on WhatsApp</li><li>Chemist dashboard</li></ul>
+<p class="part">Business</p>
+<ul><li>8-week pilot, 50–100 patients</li></ul>
+</div>
+<div class="stage fragment">
+<p class="label">Then</p>
+<h3>Paid product</h3>
+<p class="part">Product</p>
+<ul><li>Caregiver premium</li><li>Refill requests to the chemist</li><li>Approval from a photo, remotely</li><li>Kannada, Tamil, Telugu</li></ul>
+<p class="part">Business</p>
+<ul><li>First paying chemists and families</li></ul>
+</div>
+<div class="stage fragment">
+<p class="label">Later</p>
+<h3>Scale</h3>
+<p class="part">Product</p>
+<ul><li>Pharmacy billing-software links</li><li>National health records (ABDM)</li><li>BP and sugar logged by voice</li></ul>
+<p class="part">Business</p>
+<ul><li>Chains, hospitals, insurers</li></ul>
+</div>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>Click to reveal each stage. Now: finish the web MVP, which is mostly safety and a real backend. Next: move patients to WhatsApp and run the pilot. Then: turn on payment, starting with chemists and the caregiver premium. Later: integrations and enterprise buyers.</aside>
+</section>
+<section id="trust" class="dark">
+<p class="eyebrow">Runs the whole way</p>
+<h2 class="title">Trust and compliance, before scale</h2>
+<div class="grid3">
+<div class="card rise" style="--i:0"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><h3>Data protection</h3><p class="text">DPDP consent, retention rules, provider agreements</p></div>
+<div class="card rise" style="--i:1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><h3>WhatsApp policy</h3><p class="text">Meta approval for a single-purpose health assistant</p></div>
+<div class="card rise" style="--i:2"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><h3>Medical-device check</h3><p class="text">Whether reading back doses counts as one in India</p></div>
+<div class="card rise" style="--i:3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg><h3>Clinical sign-off</h3><p class="text">A clinician reviews every reply template</p></div>
+<div class="card rise" style="--i:4"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><h3>Audit trail</h3><p class="text">Who changed which field, and when</p></div>
+<div class="card rise" style="--i:5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><h3>No ads, no bias</h3><p class="text">No brand promotion inside answers, ever</p></div>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>Hospitals, insurers and chains ask for these before they sign. Each one is already a tracked item in the technical plan; the medical-device question is still open and should be answered before the pilot.</aside>
+</section>
+<section id="pilot">
+<p class="eyebrow">The pilot</p>
+<h2 class="title">3–5 chemists, 50–100 patients, 8 weeks</h2>
+<table class="t rise" style="--i:0">
+<tr class="head"><th style="width:8%">#</th><th style="width:40%">We believe</th><th style="width:52%">We’ll measure</th></tr>
+<tr><td class="strong">H1</td><td>Patients use voice on WhatsApp regularly</td><td>Weekly active patients; questions per patient</td></tr>
+<tr class="band"><td class="strong">H2</td><td>Adherence improves</td><td>Share of doses confirmed, against a baseline</td></tr>
+<tr><td class="strong">H3</td><td class="strong">Refills come back to the same chemist</td><td class="strong">Refill capture against the shop’s usual rate: the number that sells</td></tr>
+<tr class="band"><td class="strong">H4</td><td>Answers are accurate and safe</td><td>Correct answers; safety incidents (target: zero)</td></tr>
+<tr><td class="strong">H5</td><td>Someone will pay</td><td>What chemists and families say, and actually pay</td></tr>
+</table>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>Targets for each hypothesis are set before the pilot starts. H3 is the one chemists will buy on, so we design the pilot to measure it cleanly: the same shops’ refill rates before and during the pilot.</aside>
+</section>
+<section id="next" class="dark">
+<p class="eyebrow">Where we are</p>
+<h2 class="title">Decisions, open questions, next steps</h2>
+<div class="grid3">
+<div class="card rise" style="--i:0">
+<p class="label">Decided</p>
+<ul>
+<li>B2B2C: free for patients; chemists pay first, families second</li>
+<li>WhatsApp becomes the main patient channel</li>
+<li>Pharma money only behind a firewall, if at all</li>
+</ul>
+</div>
+<div class="card rise" style="--i:1">
+<p class="label">Open</p>
+<ul>
+<li>Pilot partners: independent chemists, a chain or clinics?</li>
+<li>Price per shop or per active patient?</li>
+<li>First city and languages?</li>
+<li>Refills through the chemist only?</li>
+</ul>
+</div>
+<div class="card rise" style="--i:2">
+<p class="label">Next steps</p>
+<ul>
+<li>Finish the MVP safety fixes</li>
+<li>Test real providers on real prescriptions</li>
+<li>Start Meta business verification</li>
+<li>Line up 3–5 pilot chemists</li>
+</ul>
+</div>
+</div>
+<div class="foot"><p>DawaDost · Strategy</p><p class="pnum"></p></div>
+<aside>The open questions are the ones we’d most like help with from pilot partners: who to start with, how to price, and where. Next steps are already in the technical plan.</aside>
+</section>
+</div>
+<div id="bar"></div>
+<div id="hint">← → or click · N notes · F full screen · Ctrl/Cmd+P for PDF</div>
+<div id="notes"></div>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('#stage > section')];
+  const stage = document.getElementById('stage'), bar = document.getElementById('bar'), notes = document.getElementById('notes');
+  slides.forEach((s, i) => s.querySelectorAll('.pnum').forEach(p => p.textContent = i + 1));
+  let cur = 0;
+  const frags = s => [...s.querySelectorAll('.fragment')];
+  function fit() {
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `scale(${k}) translate(-50%, -50%)`;
+    stage.style.transformOrigin = '0 0';
+  }
+  function show(i, fragsVisible) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, j) => s.classList.toggle('active', j === cur));
+    frags(slides[cur]).forEach(f => f.classList.toggle('visible', !!fragsVisible));
+    bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+    const a = slides[cur].querySelector('aside'); notes.textContent = a ? a.textContent : '';
+    history.replaceState(null, '', '#' + (cur + 1));
+  }
+  function next() {
+    const hidden = frags(slides[cur]).filter(f => !f.classList.contains('visible'));
+    if (hidden.length) hidden[0].classList.add('visible'); else if (cur < slides.length - 1) show(cur + 1);
+  }
+  function prev() {
+    const shown = frags(slides[cur]).filter(f => f.classList.contains('visible'));
+    if (shown.length) shown[shown.length - 1].classList.remove('visible'); else if (cur > 0) show(cur - 1, true);
+  }
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1, true);
+    else if (e.key === 'n' || e.key === 'N') notes.classList.toggle('on');
+    else if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.();
+  });
+  addEventListener('click', e => { if (!notes.contains(e.target)) (e.clientX < innerWidth / 3 ? prev : next)(); });
+  addEventListener('resize', fit);
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>
