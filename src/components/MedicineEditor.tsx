@@ -198,7 +198,7 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
       </div>
 
       {/* Sticky while the card is on screen, so what's still missing is always in view (U10). */}
-      <section className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 rounded-b-2xl border-t-2 border-line bg-paper-2 p-3 shadow-[0_-6px_16px_-8px_rgba(42,33,26,0.25)]" aria-label="Verification">
+      <section className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 rounded-b-2xl bg-paper-2 p-3 shadow-[0_-6px_16px_-8px_rgba(42,33,26,0.25)]" aria-label="Verification">
         <p className="font-bold">Verify this card <span className="font-normal text-ink-2">· only verified medicines are ever answered</span></p>
         <div className="mt-2 grid grid-cols-[auto_1fr] gap-2">
           <select value={role} onChange={(e) => setRole(e.target.value as VerifierRole)} className="min-h-14 rounded-xl border-2 border-line bg-card px-2 text-lg" aria-label="Verifier role">
