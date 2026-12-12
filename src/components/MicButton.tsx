@@ -34,7 +34,8 @@ export function MicButton() {
   const start = () => {
     tts.stop()
     setM('listening')
-    starting.current = startRecording().then((ok) => {
+    // 28 s keeps a question inside one speech-engine request.
+    starting.current = startRecording(28, () => void stop()).then((ok) => {
       setMicError(!ok)
       if (!ok && useRealStt()) {
         setM('idle')

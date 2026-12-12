@@ -6,7 +6,7 @@ import { setDemo, useApp } from '../store/store'
 export function MockPicker({ slim = false }: { slim?: boolean }) {
   const demo = useApp((s) => s.demo)
   const config = useApp((s) => s.config)
-  if (!demo.mockStt && config.stt === 'wispr') return null
+  if (!demo.mockStt && config.stt !== 'mock') return null
   return (
     <div className={slim ? 'flex min-w-0 flex-1 items-center gap-2 rounded-2xl border-2 border-dashed border-saffron bg-saffron-soft/60 py-1 pr-1 pl-2' : 'w-full rounded-2xl border-2 border-dashed border-saffron bg-saffron-soft/60 p-2'}>
       <label htmlFor="mock-utt" className={slim ? 'shrink-0 text-sm leading-tight font-bold' : 'block text-base font-bold'}>

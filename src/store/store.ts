@@ -10,6 +10,7 @@ import type {
   Turn,
 } from '../../shared/types'
 import type { Reply } from '../conversation/types'
+import type { SttErrorKind } from '../providers/stt/errors'
 import type { DraftCard } from '../domain/chemist'
 import { SEED_PATIENT, seedMedicines } from '../domain/seed'
 import { istAt, istParts } from '../domain/time'
@@ -60,7 +61,8 @@ export interface AppState extends Persisted {
   chemistTab: ChemistTab
   demoOpen: boolean
   config: ProviderConfig
-  offline: boolean // a real provider failed and we fell back to mock
+  offline: boolean // the real LLM failed and we fell back to mock
+  sttError?: SttErrorKind // last speech-to-text failure; cleared on the next success
   conv: ConvState
   lastTranscript?: { text: string; via: 'voice' | 'text' | 'tap'; provider?: string }
   lastReply?: Reply

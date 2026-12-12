@@ -1,4 +1,4 @@
-// Browser audio (webm/opus or mp4/aac) → 16 kHz mono 16-bit PCM WAV, base64. Wispr requires 16 kHz WAV.
+// Browser audio (webm/opus or mp4/aac) → 16 kHz mono 16-bit PCM WAV, base64, as the speech engine expects.
 import { audioContext } from './recorder'
 
 const TARGET_RATE = 16000
@@ -55,6 +55,19 @@ export function toBase64(buf: ArrayBuffer): string {
   return btoa(bin)
 }
 
-export async function toWav16kBase64(blob: Blob): Promise<string> {
-  return toBase64(encodeWav(await decodeTo16kMono(blob)))
+/** Split samples into pieces of at most maxSeconds (pure, so it can be unit tested). */
+export function splitSamples(samples: Float32Array, maxSeconds: number, rate = TARGET_RATE): Float32Array[] {
+  const step = Math.max(1, Math.floor(maxSeconds * rate))
+  const out: Float32Array[] = []
+  for (let i = 0; i < samples.length; i += step) out.push(samples.subarray(i, i + step))
+  return out
+}
+
+/** Decode, resample and cut into WAV pieces the speech engine accepts in one request each. */
+export async function toWav16kParts(blob: Blob, maxSeconds: number): Promise<{ parts: string[]; seconds: number }> {
+  const samples = await decodeTo16kMono(blob)
+  return {
+    parts: splitSamples(samples, maxSeconds).map((p) => toBase64(encodeWav(p))),
+    seconds: samples.length / TARGET_RATE,
+  }
 }

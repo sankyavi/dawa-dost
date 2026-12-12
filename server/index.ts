@@ -11,10 +11,9 @@ import * as config from '../api/config'
 import * as llm from '../api/llm'
 import * as sms from '../api/sms'
 import * as transcribe from '../api/transcribe'
-import * as warmup from '../api/warmup'
 import { API_NAME, runApi, sendJson } from './adapter'
 
-const API: Record<string, Record<string, unknown>> = { config, llm, sms, transcribe, warmup }
+const API: Record<string, Record<string, unknown>> = { config, llm, sms, transcribe }
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist')
 const PORT = Number(process.env.PORT) || 3000
 

@@ -49,7 +49,9 @@ export async function transcribeNote(audio: Blob | null, mockText: string): Prom
     expectedLanguages: ['hi', 'en'],
     vocabulary: [...new Set(meds.flatMap((m) => [m.name, ...m.nicknames]))],
   })
-  return { text: r.text || mockText, provider: r.provider }
+  // Never fall back to the sample note: the merge step would edit a real card from words nobody said.
+  if (r.failed || !r.text.trim()) throw new Error('voice note not understood')
+  return { text: r.text, provider: r.provider }
 }
 
 export async function mergeNote(card: Medicine, transcript: string): Promise<Partial<Medicine>> {

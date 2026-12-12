@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { encodeWav, toBase64 } from './toWav'
+import { encodeWav, splitSamples, toBase64 } from './toWav'
 
-describe('WAV encoding for Wispr', () => {
+describe('WAV encoding for the speech engine', () => {
   it('writes a 16 kHz mono 16-bit PCM header and clamps samples', () => {
     const buf = encodeWav(new Float32Array([0, 1, -1, 2]))
     const v = new DataView(buf)
@@ -17,5 +17,12 @@ describe('WAV encoding for Wispr', () => {
     expect(v.getInt16(48, true)).toBe(-32768)
     expect(v.getInt16(50, true)).toBe(32767) // 2 → clamped
     expect(toBase64(buf).startsWith('UklGR')).toBe(true)
+  })
+
+  it('splits long audio into pieces no longer than the limit', () => {
+    const parts = splitSamples(new Float32Array(70 * 16000), 28)
+    expect(parts).toHaveLength(3)
+    expect(parts.every((p) => p.length <= 28 * 16000)).toBe(true)
+    expect(parts.reduce((n, p) => n + p.length, 0)).toBe(70 * 16000)
   })
 })

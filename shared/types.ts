@@ -138,7 +138,8 @@ export interface SmsMessage {
 }
 
 export interface ProviderConfig {
-  stt: 'mock' | 'wispr'
+  stt: 'mock' | 'sarvam'
+  sttMaxSeconds?: number // longest audio one transcription request may carry
   llm: 'mock' | 'anthropic' | 'openai' | 'gemini'
   sms: 'mock' | 'twilio'
   caregiverPhone?: string

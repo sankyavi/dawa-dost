@@ -33,7 +33,7 @@ export function VoiceNote({ card, onApply }: { card: Medicine; onApply: (next: M
 
   const record = async () => {
     setError('')
-    const ok = await startRecording()
+    const ok = await startRecording(90, () => void stop()) // sent as up to four engine requests
     if (!ok && !mock) {
       setError('Microphone unavailable — type the note below instead.')
       setStage('review')
@@ -44,11 +44,17 @@ export function VoiceNote({ card, onApply }: { card: Medicine; onApply: (next: M
   const stop = async () => {
     setStage('transcribing')
     const blob = await stopRecording()
-    if (blob) setAudioKey(await putBlob(blob, 'note'))
-    const r = await transcribeNote(blob, sample)
-    setTranscript(r.text)
-    setProvider(r.provider)
-    setStage('review')
+    try {
+      const r = await transcribeNote(blob, sample)
+      if (blob) setAudioKey(await putBlob(blob, 'note'))
+      setTranscript(r.text)
+      setProvider(r.provider)
+      setStage('review')
+    } catch {
+      // The card stays unchanged; nothing is filled from words nobody said.
+      setError("Couldn't hear the note. Record it again.")
+      setStage('idle')
+    }
   }
   const findChanges = async () => {
     setStage('merging')

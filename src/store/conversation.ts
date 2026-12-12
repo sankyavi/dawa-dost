@@ -31,6 +31,15 @@ export async function handleAudio(audio: Blob | null): Promise<void> {
   s.set({ busy: true })
   try {
     const r = await stt().transcribe(audio, sttContext())
+    // Engine failure: don't run the answer pipeline on empty text. A too-short tap goes on to "nothing heard".
+    if (r.failed && getApp().sttError !== 'too_short') {
+      const st = getApp()
+      const lang: TemplateLang = st.conv.lang ?? (st.patient.language === 'en' ? 'en' : 'hi')
+      const reply: Reply = { kind: 'info', text: R.voiceFailed(lang), lang, medicineIds: [], buttons: [], showFallback: true }
+      st.set({ lastReply: reply, busy: false })
+      await speakReply(reply)
+      return
+    }
     await handleTranscript(r.text, 'voice', { sttLanguage: r.language, provider: r.provider })
   } finally {
     getApp().set({ busy: false })

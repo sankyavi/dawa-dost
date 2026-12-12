@@ -185,6 +185,12 @@ export const R = {
     if (!mockHint) return base
     return lang === 'hi' ? `${base} (डेमो: पहले नीचे Mock mic में वाक्य चुनिए।)` : `${base} (Demo: choose a phrase in Mock mic first.)`
   },
+  /** The speech engine failed (network, key, quota): ask again, and offer typing. */
+  voiceFailed(lang: T): string {
+    return lang === 'hi'
+      ? 'माफ़ कीजिए, आवाज़ हम तक नहीं पहुँची। फिर से बोलिए, या लिखकर पूछिए।'
+      : "Sorry, your voice didn't reach us. Try again, or type your question."
+  },
   fallback(lang: T): string {
     return lang === 'hi'
       ? 'माफ़ कीजिए। अपनी दवा की फ़ोटो पर टैप कीजिए, या लिखकर पूछिए।'

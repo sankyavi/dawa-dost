@@ -46,12 +46,14 @@ Copy `.env.example` to `.env` (never commit it). On Vercel: `npx vercel env add 
 
 | Variable | Values | Notes |
 |---|---|---|
-| `STT_PROVIDER` | `mock` \| `wispr` | + `WISPR_API_KEY` |
+| `STT_PROVIDER` | `mock` \| `sarvam` | + `SARVAM_API_KEY`; `SARVAM_STT_MODEL` defaults to `saaras:v4` |
 | `LLM_PROVIDER` | `mock` \| `anthropic` \| `openai` \| `gemini` | + the matching `*_API_KEY` |
 | `ANTHROPIC_MODEL` | default `claude-opus-5-5` | optional override |
 | `OPENAI_MODEL`, `GEMINI_MODEL` | defaults `gpt-5-mini`, `gemini-2.5-flash` | optional overrides; check current model names |
 | `SMS_PROVIDER` | `mock` \| `twilio` | + `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` |
 | `DEMO_CAREGIVER_PHONE`, `DEMO_CHEMIST_PHONE` | E.164, e.g. `+9198…` | the only numbers `/api/sms` will message |
+| `ALLOWED_ORIGINS` | comma-separated origins | `/api` rejects other sites; set before sharing a public link |
+| `DEMO_ACCESS_CODE` | any short phrase | optional; open the app once with `?code=<phrase>` |
 
 A provider counts as live only when its key is set; otherwise it stays mock. Keys are read only by the
 serverless functions in `/api` and never reach the browser.
@@ -99,8 +101,8 @@ src/conversation/  emergency net, normaliser/lexicon, rule-based interpreter, st
 src/domain/        schedule, seed data, chemist-flow helpers
 src/store/         Zustand store (IndexedDB), conversation glue, reminders, emergency flow
 src/providers/     STT / LLM / TTS / SMS adapters (mock + remote) with automatic fallback
-src/audio/         MediaRecorder + waveform, 16 kHz WAV conversion for Wispr
-api/               Vercel functions: config, llm, transcribe, warmup, sms
+src/audio/         MediaRecorder + waveform, 16 kHz WAV conversion for the speech engine
+api/               Vercel functions: config, llm, transcribe, sms (speech engines in api/_lib/stt)
 server/            production server for Docker (serves dist/ + /api on port 3000)
 ```
 

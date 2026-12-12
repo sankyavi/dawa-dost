@@ -4,6 +4,7 @@ import { z } from 'zod/v4'
 import { ExtractionSchema, InterpretationSchema } from '../shared/schemas.js'
 import type { Interpretation, Medicine } from '../shared/types.js'
 import { json, providerConfig } from './_lib/env.js'
+import { guard } from './_lib/guard.js'
 import {
   EXTRACT_SYSTEM, ExplainOut, ExtractOut, INTERPRET_SYSTEM, InterpretOut, MERGE_SYSTEM, MergeOut,
   explainSystem, explainUserContent, interpretUserContent, mergeUserContent,
@@ -38,6 +39,8 @@ const Body = z.discriminatedUnion('op', [
 ])
 
 export async function POST(request: Request): Promise<Response> {
+  const blocked = guard(request, 'llm', 30)
+  if (blocked) return blocked
   const cfg = providerConfig()
   if (cfg.llm === 'mock') return json({ error: 'LLM provider not configured' }, 503)
   const len = Number(request.headers.get('content-length') ?? 0)

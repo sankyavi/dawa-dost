@@ -9,7 +9,9 @@ export interface SttResult {
   language?: string
   confidence?: number
   raw?: unknown
-  provider: 'mock' | 'wispr'
+  provider: string
+  /** The engine failed (network, key, quota); text is empty and must not be answered. */
+  failed?: boolean
 }
 export interface SpeechToText {
   transcribe(audio: Blob | null, ctx: SttContext): Promise<SttResult>

@@ -4,7 +4,8 @@ import type { Llm, SpeechToText } from './interfaces'
 import { mockLlm } from './llm/mock'
 import { remoteLlm } from './llm/remote'
 import { mockStt } from './stt/mock'
-import { wisprStt } from './stt/wispr'
+import { SttError } from './stt/errors'
+import { remoteStt } from './stt/remote'
 
 export { webSpeechTts as tts } from './tts/webSpeech'
 export { sendSms } from './sms'
@@ -22,8 +23,8 @@ export async function loadConfig(): Promise<void> {
         caregiver: { ...s.patient.caregiver, phone: config.caregiverPhone ?? s.patient.caregiver.phone },
         chemist: { ...s.patient.chemist, phone: config.chemistPhone ?? s.patient.chemist.phone },
       },
-      // Real STT configured → default the demo toggle to it on first load.
-      demo: config.stt === 'wispr' && s.demo.mockUtterance === '' ? { ...s.demo, mockStt: false } : s.demo,
+      // Real voice whenever the server has an engine; ?mock forces the demo picker (for recording videos).
+      demo: { ...s.demo, mockStt: config.stt === 'mock' || new URLSearchParams(location.search).has('mock') },
     })
   } catch {
     // Local `vite` dev without /api, or offline: stay fully mock.
@@ -33,21 +34,22 @@ export async function loadConfig(): Promise<void> {
 
 export function useRealStt(): boolean {
   const s = getApp()
-  return s.config.stt === 'wispr' && !s.demo.mockStt
+  return s.config.stt !== 'mock' && !s.demo.mockStt
 }
 
 export function stt(): SpeechToText {
   if (!useRealStt()) return mockStt
   return {
     async transcribe(audio, ctx) {
+      // A failure never falls back to the mock: that would answer the demo phrase, not her question.
       try {
-        const r = await wisprStt.transcribe(audio, ctx)
-        getApp().set({ offline: false })
+        const r = await remoteStt.transcribe(audio, ctx)
+        getApp().set({ sttError: undefined })
         return r
       } catch (e) {
-        console.warn('[DawaDost] STT failed, falling back to mock', e)
-        getApp().set({ offline: true })
-        return mockStt.transcribe(audio, ctx)
+        console.warn('[DawaDost] speech-to-text failed', e)
+        getApp().set({ sttError: e instanceof SttError ? e.kind : 'network' })
+        return { text: '', provider: 'remote', failed: true }
       }
     },
   }

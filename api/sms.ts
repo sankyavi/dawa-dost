@@ -2,11 +2,14 @@
 // so this endpoint can't be abused as an open SMS relay.
 import { z } from 'zod/v4'
 import { json, providerConfig } from './_lib/env.js'
+import { guard } from './_lib/guard.js'
 
 const Body = z.object({ to: z.string().max(20), body: z.string().min(1).max(480) })
 const digits = (s: string) => s.replace(/[^\d+]/g, '')
 
 export async function POST(request: Request): Promise<Response> {
+  const blocked = guard(request, 'sms', 5)
+  if (blocked) return blocked
   const cfg = providerConfig()
   if (cfg.sms !== 'twilio') return json({ error: 'SMS provider not configured' }, 503)
   const parsed = Body.safeParse(await request.json().catch(() => null))

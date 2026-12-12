@@ -6,14 +6,11 @@ import { HeardLine, ReplyBubble } from '../components/ReplyBubble'
 import { TypeBox } from '../components/TypeBox'
 import { formatClock } from '../conversation/replyBuilder'
 import { useNow } from '../lib/useNow'
-import { startWarmup } from '../providers/stt/wispr'
 import { useApp } from '../store/store'
 
 export function PatientHome() {
   const name = useApp((s) => s.patient.name)
   const showFallback = useApp((s) => !!s.lastReply?.showFallback)
-  const sttProvider = useApp((s) => s.config.stt)
-  const mockStt = useApp((s) => s.demo.mockStt)
   const now = useNow(15000)
   const lastReply = useApp((s) => s.lastReply)
   const answerRef = useRef<HTMLDivElement>(null)
@@ -40,12 +37,6 @@ export function PatientHome() {
     }, 260) // after the answer's 0.25 s rise animation, so it is measured where it lands
     return () => clearTimeout(t)
   }, [lastReply])
-
-  // Warm Wispr while the patient screen is open.
-  useEffect(() => {
-    if (sttProvider !== 'wispr' || mockStt) return
-    return startWarmup()
-  }, [sttProvider, mockStt])
 
   return (
     <div className="flex min-h-full flex-col">

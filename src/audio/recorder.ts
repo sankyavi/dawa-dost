@@ -8,6 +8,7 @@ let ctx: AudioContext | null = null
 let analyser: AnalyserNode | null = null
 let recorder: MediaRecorder | null = null
 let chunks: Blob[] = []
+let autoStop: ReturnType<typeof setTimeout> | undefined
 
 type AC = typeof AudioContext
 const AudioCtx = (): AC | undefined =>
@@ -55,7 +56,8 @@ function pickMime(): string | undefined {
   return undefined
 }
 
-export async function startRecording(): Promise<boolean> {
+/** Start recording; after maxSeconds `onLimit` is called so the caller can stop (a held mic has no other limit). */
+export async function startRecording(maxSeconds = 28, onLimit?: () => void): Promise<boolean> {
   if (!useRealStt()) return true // mock STT: pretend to listen, no mic
   if (!hasMic()) {
     const ok = await initAudio()
@@ -71,6 +73,8 @@ export async function startRecording(): Promise<boolean> {
   }
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data)
   recorder.start()
+  clearTimeout(autoStop)
+  if (onLimit) autoStop = setTimeout(onLimit, maxSeconds * 1000)
   return true
 }
 
@@ -79,6 +83,7 @@ export function isRecording(): boolean {
 }
 
 export function stopRecording(): Promise<Blob | null> {
+  clearTimeout(autoStop)
   const r = recorder
   if (!r || r.state === 'inactive') return Promise.resolve(null)
   return new Promise((resolve) => {

@@ -1,3 +1,4 @@
+import { apiHeaders } from '../apiHeaders'
 import type { ExtractedMedicine, Interpretation, Medicine } from '../../../shared/types'
 import type { Llm } from '../interfaces'
 
@@ -7,7 +8,7 @@ async function call<T>(op: string, payload: unknown, timeoutMs = 15000): Promise
   try {
     const res = await fetch('/api/llm', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: apiHeaders(),
       body: JSON.stringify({ op, payload }),
       signal: ctrl.signal,
     })

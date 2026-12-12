@@ -10,7 +10,7 @@ import { addTurn, demoNow, getApp, useApp } from '../store/store'
 export function StartGate() {
   const started = useApp((s) => s.started)
   const name = useApp((s) => s.patient.name)
-  const realStt = useApp((s) => s.config.stt === 'wispr' && !s.demo.mockStt)
+  const realStt = useApp((s) => s.config.stt !== 'mock' && !s.demo.mockStt)
   const [working, setWorking] = useState(false)
   if (started) return null
   const start = () => {

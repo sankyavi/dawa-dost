@@ -1,3 +1,4 @@
+import { apiHeaders } from './apiHeaders'
 import type { SmsMessage } from '../../shared/types'
 import { uid } from '../lib/id'
 import { getApp } from '../store/store'
@@ -12,7 +13,7 @@ export async function sendSms(to: string, body: string, toLabel: string): Promis
     try {
       const res = await fetch('/api/sms', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: apiHeaders(),
         body: JSON.stringify({ to, body }),
       })
       if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error ?? `HTTP ${res.status}`)
