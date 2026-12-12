@@ -66,7 +66,7 @@ const openaiStructured: StructuredFn = async (req) => {
 
 // ---------- Gemini (thin adapter) ----------
 const geminiStructured: StructuredFn = async (req) => {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash'
   const parts: unknown[] = [{ text: req.text }]
   if (req.image) parts.unshift({ inline_data: { mime_type: req.image.mediaType, data: req.image.base64 } })
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {

@@ -49,7 +49,7 @@ Copy `.env.example` to `.env` (never commit it). On Vercel: `npx vercel env add 
 | `STT_PROVIDER` | `mock` \| `sarvam` | + `SARVAM_API_KEY`; `SARVAM_STT_MODEL` defaults to `saaras:v4` |
 | `LLM_PROVIDER` | `mock` \| `anthropic` \| `openai` \| `gemini` | + the matching `*_API_KEY` |
 | `ANTHROPIC_MODEL` | default `claude-opus-5-5` | optional override |
-| `OPENAI_MODEL`, `GEMINI_MODEL` | defaults `gpt-5-mini`, `gemini-2.5-flash` | optional overrides; check current model names |
+| `OPENAI_MODEL`, `GEMINI_MODEL` | defaults `gpt-5-mini`, `gemini-3.5-flash` | optional overrides; check current model names |
 | `SMS_PROVIDER` | `mock` \| `twilio` | + `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` |
 | `DEMO_CAREGIVER_PHONE`, `DEMO_CHEMIST_PHONE` | E.164, e.g. `+9198…` | the only numbers `/api/sms` will message |
 | `ALLOWED_ORIGINS` | comma-separated origins | `/api` rejects other sites; set before sharing a public link |
