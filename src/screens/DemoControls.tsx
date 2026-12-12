@@ -1,5 +1,6 @@
 import { FOLLOW_UPS, SCRIPTED_UTTERANCES } from '../conversation/utterances'
 import { formatClock } from '../conversation/replyBuilder'
+import { go } from '../lib/route'
 import { useNow } from '../lib/useNow'
 import { jumpDemoTo, resetDemoData, setDemo, shiftDemo, useApp } from '../store/store'
 import { triggerNextReminder } from '../store/scheduler'
@@ -27,6 +28,11 @@ export function DemoControls() {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-2xl font-extrabold">Demo controls</h2>
           <button onClick={close} className="min-h-14 rounded-xl px-4 font-bold text-accent">Close</button>
+        </div>
+
+        <div className="mb-4 grid grid-cols-2 gap-2">
+          <button onClick={() => { close(); go('patient') }} className="min-h-14 rounded-xl border-2 border-accent font-bold text-accent">Patient screen</button>
+          <button onClick={() => { close(); go('chemist') }} className="min-h-14 rounded-xl bg-accent font-bold text-paper">Chemist screen</button>
         </div>
 
         <section className="rounded-2xl bg-paper p-4">

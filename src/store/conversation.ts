@@ -28,9 +28,10 @@ export function sttContext() {
 /** Mic released: transcribe then handle. */
 export async function handleAudio(audio: Blob | null): Promise<void> {
   const s = getApp()
-  s.set({ busy: true })
+  s.set({ busy: true, transcribing: true })
   try {
     const r = await stt().transcribe(audio, sttContext())
+    getApp().set({ transcribing: false })
     // Engine failure: don't run the answer pipeline on empty text. A too-short tap goes on to "nothing heard".
     if (r.failed && getApp().sttError !== 'too_short') {
       const st = getApp()
@@ -42,7 +43,7 @@ export async function handleAudio(audio: Blob | null): Promise<void> {
     }
     await handleTranscript(r.text, 'voice', { sttLanguage: r.language, provider: r.provider })
   } finally {
-    getApp().set({ busy: false })
+    getApp().set({ busy: false, transcribing: false })
   }
 }
 
@@ -183,15 +184,25 @@ export function markTaken(medicineIds: string[], timeOfDay?: TimeOfDay): void {
 
 /** Patient tapped "Taken" on one dose card. */
 export function markDoseTaken(doseKey: string, medicineId: string): void {
+  markDosesTaken([{ doseKey, medicineId }])
+}
+
+/** One tap for every dose in a slot ("took both"), confirmed in one sentence. */
+export function markDosesTaken(doses: { doseKey: string; medicineId: string }[]): void {
   const s = getApp()
-  const m = medicineById(medicineId)
-  if (!m || m.status !== 'verified') return
+  const ok = doses.flatMap((d) => {
+    const m = medicineById(d.medicineId)
+    return m && m.status === 'verified' ? [{ ...d, m }] : []
+  })
+  if (!ok.length) return
   tts.stop()
-  s.set({ doseLog: { ...s.doseLog, [doseKey]: { status: 'taken', at: demoNow() } } })
+  const at = demoNow()
+  s.set({ doseLog: { ...s.doseLog, ...Object.fromEntries(ok.map((d) => [d.doseKey, { status: 'taken' as const, at }])) } })
   const lang: TemplateLang = s.conv.lang ?? (s.patient.language === 'en' ? 'en' : 'hi')
-  const text = R.takenDone([m], lang)
-  addTurn({ at: demoNow(), speaker: 'patient', text: `✓ ${label(m)}`, lang, via: 'tap' })
-  addTurn({ at: demoNow(), speaker: 'dawadost', text, lang })
+  const meds = ok.map((d) => d.m)
+  const text = R.takenDone(meds, lang)
+  addTurn({ at, speaker: 'patient', text: `✓ ${meds.map(label).join(', ')}`, lang, via: 'tap' })
+  addTurn({ at, speaker: 'dawadost', text, lang })
   void tts.speak(text, lang)
 }
 

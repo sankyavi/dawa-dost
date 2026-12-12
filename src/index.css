@@ -1,8 +1,11 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Mukta', 'Noto Sans Devanagari', system-ui, sans-serif;
-  --font-display: 'Fraunces', 'Mukta', Georgia, serif;
+  /* One family with matching designs across scripts (U5); Google serves each script only when used. */
+  --font-sans: 'Anek Latin', 'Anek Devanagari', 'Anek Kannada', 'Anek Tamil', 'Anek Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  /* Fraunces only for the DawaDost wordmark. */
+  --font-wordmark: 'Fraunces', Georgia, serif;
 
   /* Warm chemist-shop palette: paper, ink, one strong green accent. */
   --color-paper: #f6efe3;
@@ -38,9 +41,14 @@ body {
   line-height: 1.5;
   min-height: 100dvh;
   background-color: var(--color-paper);
-  /* subtle paper grain */
-  background-image: radial-gradient(rgba(91, 77, 64, 0.06) 1px, transparent 1px);
-  background-size: 6px 6px;
+}
+
+/* Taller lines for Indic scripts so vowel marks above and below never clip. In the base layer,
+   so an explicit leading-* or text-* utility still wins. */
+@layer base {
+  :lang(hi), :lang(kn), :lang(ta), :lang(te) {
+    line-height: 1.65;
+  }
 }
 
 /* Hold-to-talk: stop iOS long-press selection/callout */
@@ -51,23 +59,11 @@ body {
   touch-action: none;
 }
 
-.font-display {
-  font-family: var(--font-display);
+.font-wordmark {
   font-optical-sizing: auto;
 }
 
-/* Prescription-pad rule lines for cards */
-.ruled {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 2.2rem,
-    rgba(14, 94, 71, 0.07) 2.2rem,
-    rgba(14, 94, 71, 0.07) calc(2.2rem + 1px)
-  );
-}
-
-/* Perforated strip edge */
+/* Perforated strip edge: the one paper motif kept (U6) */
 .perforated {
   background-image: radial-gradient(circle at 6px 50%, var(--color-paper) 3px, transparent 3.5px);
   background-size: 14px 100%;

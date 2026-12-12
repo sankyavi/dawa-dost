@@ -1,32 +1,48 @@
 import type { DoseStatus } from '../../shared/types'
+import { t, useUiLang } from '../i18n/strings'
 
-const STYLE: Record<DoseStatus, { hi: string; en: string; cls: string }> = {
-  upcoming: { hi: 'आने वाली', en: 'Upcoming', cls: 'bg-paper-2 text-ink-2' },
-  due: { hi: 'अभी लें', en: 'Due now', cls: 'bg-saffron text-white' },
-  taken: { hi: 'ले ली', en: 'Taken', cls: 'bg-accent text-paper' },
-  snoozed: { hi: 'बाद में', en: 'Snoozed', cls: 'bg-saffron-soft text-ink' },
-  unconfirmed: { hi: 'पुष्टि नहीं', en: 'Unconfirmed', cls: 'bg-danger-soft text-danger-2' },
-  finished: { hi: 'ख़त्म', en: 'Refill asked', cls: 'bg-paper-2 text-ink' },
+// Status by colour and shape (U4). Red is kept for the emergency panel only.
+const TONE: Record<DoseStatus, string> = {
+  upcoming: 'bg-paper-2 text-ink-2',
+  due: 'bg-saffron text-white',
+  taken: 'bg-accent text-paper',
+  snoozed: 'bg-saffron-soft text-ink',
+  unconfirmed: 'bg-saffron-soft text-ink',
+  finished: 'bg-paper-2 text-ink',
+}
+
+export function StatusIcon({ status }: { status: DoseStatus }) {
+  const base = 'grid h-7 w-7 shrink-0 place-items-center rounded-full text-base font-extrabold leading-none'
+  if (status === 'taken' || status === 'finished') return <span aria-hidden className={`${base} bg-accent text-paper`}>✓</span>
+  if (status === 'unconfirmed') return <span aria-hidden className={`${base} bg-saffron-soft text-saffron ring-2 ring-saffron`}>?</span>
+  if (status === 'due' || status === 'snoozed') return <span aria-hidden className={`${base} bg-saffron text-white`}>!</span>
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="h-7 w-7 shrink-0 text-ink-2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  )
 }
 
 export function StatusChip({ status }: { status: DoseStatus }) {
-  const s = STYLE[status]
+  const lang = useUiLang()
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-base font-bold whitespace-nowrap ${s.cls}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-base font-bold whitespace-nowrap ${TONE[status]}`}>
       {status === 'taken' && <span aria-hidden>✓</span>}
-      {s.hi} · {s.en}
+      {t(`st_${status}`, lang)}
     </span>
   )
 }
 
-export function VerifiedBadge({ verified, by }: { verified: boolean; by?: string }) {
+/** Chemist-facing by default (English); the patient's list passes her language. */
+export function VerifiedBadge({ verified, by, lang = 'en' }: { verified: boolean; by?: string; lang?: 'hi' | 'en' }) {
   return verified ? (
     <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-0.5 text-base font-bold text-accent-2">
-      <span aria-hidden>✓</span> Verified{by ? ` · ${by}` : ''}
+      <span aria-hidden>✓</span> {t('verified', lang)}{by ? ` · ${by}` : ''}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 rounded-full border-2 border-dashed border-danger px-3 py-0.5 text-base font-bold text-danger-2">
-      <span aria-hidden>!</span> Unverified
+      <span aria-hidden>!</span> {t('unverified', lang)}
     </span>
   )
 }

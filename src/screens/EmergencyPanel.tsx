@@ -30,7 +30,7 @@ export function EmergencyPanel() {
         </h1>
         {e.transcript && <p className="text-lg opacity-90">आपने कहा · You said: “{e.transcript}”</p>}
 
-        <a ref={callRef} href="tel:108" className="grid min-h-28 place-items-center rounded-3xl bg-white text-center text-danger-2 shadow-[0_6px_0_0_#5c120e] active:translate-y-1">
+        <a ref={callRef} href="tel:108" className="grid min-h-28 place-items-center rounded-2xl bg-white text-center text-danger-2 shadow-[0_6px_0_0_#5c120e] active:translate-y-1">
           <span className="font-display text-5xl font-extrabold">📞 108</span>
           <span className="text-xl font-bold">एम्बुलेंस को कॉल करें · Call ambulance</span>
         </a>

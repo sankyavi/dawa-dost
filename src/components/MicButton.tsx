@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { startRecording, stopRecording } from '../audio/recorder'
 import { tts, useRealStt } from '../providers'
 import { handleAudio } from '../store/conversation'
+import { useT } from '../i18n/strings'
 import { useApp } from '../store/store'
 import { Waveform } from './Waveform'
 
@@ -14,6 +15,9 @@ type Mode = 'idle' | 'listening'
  */
 export function MicButton() {
   const busy = useApp((s) => s.busy)
+  const transcribing = useApp((s) => s.transcribing)
+  const sttError = useApp((s) => s.sttError)
+  const tr = useT()
   const [mode, setMode] = useState<Mode>('idle')
   const [toggled, setToggled] = useState(false)
   const [micError, setMicError] = useState(false)
@@ -79,21 +83,25 @@ export function MicButton() {
   }
 
   const listening = mode === 'listening'
-  const status = busy
-    ? { hi: 'सोच रहे हैं…', en: 'Thinking…' }
+  // Three states under the mic (step 5): speaking, understanding, and what went wrong last time.
+  const [title, sub] = busy
+    ? [transcribing ? tr('micTranscribing') : tr('micThinking'), '']
     : listening
-      ? toggled
-        ? { hi: 'सुन रहे हैं…', en: 'Tap to stop' }
-        : { hi: 'सुन रहे हैं…', en: 'Release to send' }
-      : { hi: 'दबाकर बोलिए', en: 'Hold to talk (or tap)' }
+      ? [tr('micListening'), toggled ? tr('micTapStop') : tr('micRelease')]
+      : [tr('micIdle'), tr('micIdleSub')]
+  const errorLine = micError
+    ? tr('micUnavailable')
+    : !busy && !listening && sttError && sttError !== 'too_short'
+      ? tr(sttError === 'network' ? 'sttErr_network' : sttError === 'too_long' ? 'sttErr_too_long' : 'sttErr_server')
+      : ''
 
   return (
-    <div className="flex items-center gap-4 rounded-3xl bg-paper-2 p-3 text-ink">
+    <div className="flex items-center gap-4 rounded-2xl bg-paper-2 p-2 text-ink">
       <div className="relative shrink-0">
         {listening && <span aria-hidden className="listening-ring absolute inset-0 rounded-full bg-accent" />}
         <button
           type="button"
-          aria-label={listening ? 'Stop listening' : 'Hold to talk'}
+          aria-label={listening ? tr('micAriaStop') : tr('micAriaStart')}
           aria-pressed={listening}
           disabled={busy}
           onPointerDown={onDown}
@@ -101,12 +109,12 @@ export function MicButton() {
           onPointerCancel={onUp}
           onKeyDown={onKey}
           onContextMenu={(e) => e.preventDefault()}
-          className={`no-callout relative grid h-32 w-32 place-items-center rounded-full shadow-[0_6px_0_0_#0a4635] transition active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635] disabled:opacity-60 ${listening ? 'bg-saffron shadow-[0_6px_0_0_#8a4d10]' : 'bg-accent'}`}
+          className={`no-callout relative grid h-24 w-24 place-items-center rounded-full shadow-[0_5px_0_0_#0a4635] transition active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635] disabled:opacity-60 ${listening ? 'bg-saffron shadow-[0_5px_0_0_#8a4d10]' : 'bg-accent'}`}
         >
           {busy ? (
-            <span className="h-10 w-10 animate-spin rounded-full border-4 border-paper border-t-transparent" aria-hidden />
+            <span className="h-9 w-9 animate-spin rounded-full border-4 border-paper border-t-transparent" aria-hidden />
           ) : (
-            <svg viewBox="0 0 24 24" className="h-16 w-16 text-paper" fill="currentColor" aria-hidden>
+            <svg viewBox="0 0 24 24" className="h-12 w-12 text-paper" fill="currentColor" aria-hidden>
               <rect x="8.5" y="2.5" width="7" height="12.5" rx="3.5" />
               <path d="M5 11.5a7 7 0 0 0 14 0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               <path d="M12 18.5v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -114,17 +122,15 @@ export function MicButton() {
           )}
         </button>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-xl font-extrabold leading-tight" aria-live="polite">
-          {status.hi}
-          <span className="block text-lg font-semibold text-ink-2">{status.en}</span>
-        </p>
-        {/* Only while listening. The frame's height is set by the 128px mic, so this never resizes it. */}
-        {listening && <div className="mt-1 h-7"><Waveform active /></div>}
-        {micError && (
-          <p className="text-base text-danger-2">
-            माइक नहीं मिला। लिखकर पूछिए। · Mic unavailable — type instead.
-          </p>
+      <div className="min-w-0 flex-1" aria-live="polite">
+        <p className="text-xl leading-tight font-extrabold">{title}</p>
+        {/* While listening the waveform takes the sub-line's place, so the frame never changes height. */}
+        {listening ? (
+          <div className="mt-1 h-7"><Waveform active /></div>
+        ) : errorLine ? (
+          <p className="mt-1 text-base leading-snug font-bold text-saffron">{errorLine}</p>
+        ) : (
+          sub && <p className="mt-1 text-lg text-ink-2">{sub}</p>
         )}
       </div>
     </div>

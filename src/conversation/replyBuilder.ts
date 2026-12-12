@@ -183,7 +183,7 @@ export const R = {
   nothingHeard(lang: T, mockHint: boolean): string {
     const base = lang === 'hi' ? 'कुछ सुनाई नहीं दिया। माइक दबाकर फिर से बोलिए।' : "I didn't hear anything. Hold the mic and try again."
     if (!mockHint) return base
-    return lang === 'hi' ? `${base} (डेमो: पहले नीचे Mock mic में वाक्य चुनिए।)` : `${base} (Demo: choose a phrase in Mock mic first.)`
+    return lang === 'hi' ? `${base} (डेमो: लोगो 5 बार दबाकर Demo controls में वाक्य चुनिए।)` : `${base} (Demo: tap the logo 5 times and choose a phrase in Demo controls.)`
   },
   /** The speech engine failed (network, key, quota): ask again, and offer typing. */
   voiceFailed(lang: T): string {

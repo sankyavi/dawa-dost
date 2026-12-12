@@ -1,17 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MicButton } from '../components/MicButton'
-import { MockPicker } from '../components/MockPicker'
 import { DoseList } from '../components/DoseList'
 import { HeardLine, ReplyBubble } from '../components/ReplyBubble'
 import { TypeBox } from '../components/TypeBox'
-import { formatClock } from '../conversation/replyBuilder'
-import { useNow } from '../lib/useNow'
+import { DISCLAIMER, useT } from '../i18n/strings'
+import { go } from '../lib/route'
 import { useApp } from '../store/store'
 
 export function PatientHome() {
   const name = useApp((s) => s.patient.name)
   const showFallback = useApp((s) => !!s.lastReply?.showFallback)
-  const now = useNow(15000)
+  const tr = useT()
+  const [about, setAbout] = useState(false)
   const lastReply = useApp((s) => s.lastReply)
   const answerRef = useRef<HTMLDivElement>(null)
 
@@ -40,32 +40,37 @@ export function PatientHome() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="flex items-baseline justify-between pt-4">
-        <h1 className="font-display text-3xl font-extrabold">नमस्ते, {name.split(' ')[0]} जी</h1>
-        <p className="text-lg font-bold text-ink-2 tabular-nums">{formatClock(now, 'hi')}</p>
-      </div>
+      <h1 className="pt-4 text-3xl font-extrabold">{tr('hello', { name: name.split(' ')[0] ?? name })}</h1>
 
-      <div ref={answerRef} className="mt-3 space-y-3">
+      <div ref={answerRef} className="mt-4 space-y-4 empty:mt-0">
         <HeardLine />
         <ReplyBubble />
       </div>
 
-      <h2 className="mt-6 mb-2 text-xl font-extrabold">
-        आज की दवाइयाँ <span className="font-medium text-ink-2">· Today's medicines</span>
-      </h2>
-      <DoseList />
+      <div className="mt-6">
+        <DoseList />
+      </div>
 
-      <p className="mt-6 mb-2 text-center text-base text-ink-2">
-        दवादोस्त आपकी वेरिफ़ाइड पर्ची समझाता है। यह आपके डॉक्टर की जगह नहीं लेता।
-        <span className="block">DawaDost explains your verified prescription. It does not replace your doctor.</span>
-      </p>
+      <div className="mt-6 mb-2 flex items-center justify-between gap-2">
+        <button onClick={() => go('patient', 'history')} className="min-h-12 font-bold text-accent-2 underline decoration-2 underline-offset-4">
+          {tr('allMeds')} <span aria-hidden>→</span>
+        </button>
+        <button onClick={() => setAbout((v) => !v)} aria-expanded={about} aria-label={tr('about')} className="grid h-12 w-12 place-items-center rounded-full border-2 border-line font-wordmark text-xl font-extrabold text-ink-2">
+          i
+        </button>
+      </div>
+      {about && (
+        <p className="rise mb-2 rounded-2xl bg-card p-4 text-base text-ink-2">
+          <span lang="hi" className="block">{DISCLAIMER.hi}</span>
+          <span lang="en" className="mt-1 block">{DISCLAIMER.en}</span>
+        </p>
+      )}
 
       {/* Primary action, docked at the bottom */}
-      <div ref={dockRef} className="sticky bottom-0 z-10 -mx-4 mt-2 border-t border-line bg-paper/95 px-5 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur">
+      <div ref={dockRef} className="sticky bottom-0 z-10 -mx-4 mt-2 border-t border-line bg-paper/95 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] backdrop-blur">
         <MicButton />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <TypeBox autoOpen={showFallback} slim />
-          <MockPicker slim />
+        <div className="mt-1">
+          <TypeBox autoOpen={showFallback} />
         </div>
       </div>
     </div>

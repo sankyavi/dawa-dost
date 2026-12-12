@@ -66,7 +66,7 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
   )
 
   return (
-    <article className="rounded-3xl border-2 border-line bg-card p-4 shadow-sm">
+    <article className="rounded-2xl border-2 border-line bg-card p-4 shadow-sm">
       <header className="flex items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-2xl font-extrabold">{card.name || 'New medicine'} {card.strength}</h3>

@@ -1,0 +1,108 @@
+// Patient-facing labels in one language (U1). The patient sees her language only; Kannada, Tamil and
+// Telugu patients get Hindi labels until those translations exist (the reply templates do the same).
+import type { Lang } from '../../shared/types'
+import { useApp } from '../store/store'
+
+export type UiLang = 'hi' | 'en'
+export const uiLang = (l: Lang): UiLang => (l === 'en' ? 'en' : 'hi')
+
+const S = {
+  hello: { hi: 'नमस्ते, {name} जी', en: 'Hello, {name}' },
+  switchLang: { hi: 'English', en: 'हिन्दी' },
+  switchLangLabel: { hi: 'Switch to English', en: 'हिन्दी में बदलें' },
+  todayMeds: { hi: 'आज की दवाइयाँ', en: "Today's medicines" },
+  takeNow: { hi: 'अभी लेनी है', en: 'Take now' },
+  laterToday: { hi: 'आज बाद में', en: 'Later today' },
+  doneCount: { hi: '{n} ले लीं', en: '{n} taken' },
+  taken: { hi: 'ले ली', en: 'Taken' },
+  tookBoth: { hi: 'दोनों ले लीं', en: 'Took both' },
+  tookAll: { hi: 'सब ले लीं', en: 'Took all' },
+  undo: { hi: 'वापस लें', en: 'Undo' },
+  noMeds: { hi: 'आज कोई वेरिफ़ाइड दवा नहीं।', en: 'No verified medicines today.' },
+  allMeds: { hi: 'सारी दवाइयाँ', en: 'All medicines' },
+  back: { hi: 'वापस', en: 'Back' },
+  about: { hi: 'जानकारी', en: 'About' },
+  // Status words (U4): never red; red is kept for emergencies.
+  st_upcoming: { hi: 'बाद में', en: 'Later' },
+  st_due: { hi: 'अभी लें', en: 'Due now' },
+  st_taken: { hi: 'ले ली', en: 'Taken' },
+  st_snoozed: { hi: 'थोड़ी देर में', en: 'Snoozed' },
+  st_unconfirmed: { hi: 'छूट गई?', en: 'Missed?' },
+  st_finished: { hi: 'ख़त्म', en: 'Finished' },
+  // Mic (step 5)
+  micIdle: { hi: 'दबाकर बोलिए', en: 'Hold to talk' },
+  micIdleSub: { hi: 'या एक बार दबाइए', en: 'or tap once' },
+  micListening: { hi: 'बोलिए…', en: 'Speak…' },
+  micRelease: { hi: 'छोड़ने पर भेजेंगे', en: 'Release to send' },
+  micTapStop: { hi: 'रोकने के लिए दबाइए', en: 'Tap to stop' },
+  micTranscribing: { hi: 'समझ रहा हूँ…', en: 'Understanding…' },
+  micThinking: { hi: 'सोच रहा हूँ…', en: 'Thinking…' },
+  micUnavailable: { hi: 'माइक नहीं मिला। लिखकर पूछिए।', en: 'Mic unavailable. Type instead.' },
+  micAriaStart: { hi: 'दबाकर बोलिए', en: 'Hold to talk' },
+  micAriaStop: { hi: 'सुनना बंद करें', en: 'Stop listening' },
+  sttErr_network: { hi: 'इंटरनेट नहीं मिला। फिर से बोलिए।', en: 'No connection. Speak again.' },
+  sttErr_server: { hi: 'आवाज़ सेवा अभी बंद है। लिखकर पूछिए।', en: 'Voice is down right now. Type instead.' },
+  sttErr_too_long: { hi: 'बहुत लंबा था। छोटा सवाल बोलिए।', en: 'That was too long. Ask a shorter question.' },
+  voiceDown: { hi: 'आवाज़ सेवा बंद है', en: 'Voice unavailable' },
+  offline: { hi: 'ऑफ़लाइन', en: 'Offline mode' },
+  // Typing
+  typeInstead: { hi: 'लिखकर पूछें', en: 'Type instead' },
+  typeLabel: { hi: 'अपना सवाल लिखिए', en: 'Type your question' },
+  typePlaceholder: { hi: 'जैसे: sugar wali goli kab leni hai?', en: 'e.g. when do I take the sugar tablet?' },
+  send: { hi: 'भेजें', en: 'Send' },
+  // Answer
+  heard: { hi: 'सुना', en: 'Heard' },
+  typed: { hi: 'लिखा', en: 'Typed' },
+  tapped: { hi: 'चुना', en: 'Tapped' },
+  nothingHeard: { hi: '(कुछ सुनाई नहीं दिया)', en: '(nothing heard)' },
+  repeat: { hi: 'दोबारा सुनें', en: 'Repeat' },
+  chemistRecording: { hi: 'केमिस्ट की रिकॉर्डिंग', en: "Chemist's recording" },
+  sampleRecording: { hi: 'नमूना (पढ़कर सुनाया)', en: 'sample (read aloud)' },
+  simpleExplanation: { hi: 'आसान भाषा में', en: 'Simple explanation' },
+  inSimpleWords: { hi: 'आसान भाषा में', en: 'In simple words' },
+  callChemist: { hi: 'केमिस्ट को फ़ोन', en: 'Call chemist' },
+  yes: { hi: 'हाँ', en: 'Yes' },
+  no: { hi: 'ना', en: 'No' },
+  // Reminder
+  remTitle: { hi: 'दवा का समय', en: 'Time for your medicine' },
+  remLater: { hi: 'बाद में (15 मिनट)', en: 'Later (15 min)' },
+  remFinished: { hi: 'ख़त्म हो गई', en: 'Finished' },
+  remSay: { hi: 'बोलिए: “ले ली”, “बाद में”, “ख़त्म हो गई”', en: 'Say: “taken”, “later” or “finished”' },
+  // History
+  allMedsTitle: { hi: 'सारी दवाइयाँ', en: 'All medicines' },
+  timeline: { hi: 'आज का समय', en: "Today's timeline" },
+  conversation: { hi: 'बातचीत', en: 'Conversation' },
+  noConversation: { hi: 'अभी कोई बातचीत नहीं।', en: 'No conversation yet.' },
+  you: { hi: 'आप', en: 'You' },
+  forChemists: { hi: 'केमिस्ट के लिए', en: 'For chemists' },
+  verified: { hi: 'वेरिफ़ाइड', en: 'Verified' },
+  unverified: { hi: 'वेरिफ़ाइड नहीं', en: 'Unverified' },
+} satisfies Record<string, Record<UiLang, string>>
+
+export type StringKey = keyof typeof S
+
+const ORD: Record<UiLang, string[]> = {
+  hi: ['पहली', 'दूसरी', 'तीसरी', 'चौथी', 'पाँचवीं'],
+  en: ['1st', '2nd', '3rd', '4th', '5th'],
+}
+export const ordinal = (i: number, lang: UiLang): string => ORD[lang][i] ?? String(i + 1)
+
+export function t(key: StringKey, lang: UiLang, vars: Record<string, string | number> = {}): string {
+  return S[key][lang].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''))
+}
+
+export function useUiLang(): UiLang {
+  return useApp((s) => uiLang(s.patient.language))
+}
+
+/** `const tr = useT(); tr('taken')` — labels in the patient's language. */
+export function useT(): (key: StringKey, vars?: Record<string, string | number>) => string {
+  const lang = useUiLang()
+  return (key, vars) => t(key, lang, vars)
+}
+
+/** The disclaimer stays in both languages, once, behind the "i" button. */
+export const DISCLAIMER = {
+  hi: 'दवादोस्त आपकी वेरिफ़ाइड पर्ची समझाता है। यह आपके डॉक्टर की जगह नहीं लेता।',
+  en: 'DawaDost explains your verified prescription. It does not replace your doctor.',
+}

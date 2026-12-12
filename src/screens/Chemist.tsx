@@ -58,7 +58,7 @@ function Upload({ onVerified }: { onVerified: (m: Medicine) => void }) {
 
   return (
     <div className="mt-4 space-y-4">
-      <section className="rounded-3xl border-2 border-line bg-card p-4">
+      <section className="rounded-2xl border-2 border-line bg-card p-4">
         <h2 className="font-display text-2xl font-extrabold">Prescription → cards</h2>
         <p className="text-lg text-ink-2">Photograph the prescription. DawaDost reads it into cards marked <b>Unverified</b>. Check each one, then verify.</p>
         <div className="mt-3 grid grid-cols-1 gap-2">

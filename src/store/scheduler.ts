@@ -11,7 +11,7 @@ import { addTurn, demoNow, getApp, medicineById, setDemo } from './store'
 
 const TAKEN = ['le li', 'le liya', 'kha li', 'kha liya', 'ले ली', 'ले लिया', 'खा ली', 'खा लिया', 'taken', 'took', 'took it', 'done', 'haan', 'han', 'हाँ', 'हां', 'yes', 'ho gaya', 'ho gayi', 'ji']
 const LATER = ['baad mein', 'baad me', 'बाद में', 'thodi der', 'थोड़ी देर', 'later', 'snooze', 'abhi nahi', 'अभी नहीं', 'not now', 'nahi', 'नहीं', 'no']
-const FINISHED = ['khatam', 'khtam', 'खत्म', 'finished', 'ran out', 'run out', 'nahi bachi', 'नहीं बची', 'refill']
+const FINISHED = ['khatam', 'khtam', 'खत्म', 'ख़त्म', 'finished', 'ran out', 'run out', 'nahi bachi', 'नहीं बची', 'refill']
 
 const profileLang = (): TemplateLang => (getApp().patient.language === 'en' ? 'en' : 'hi')
 const remindKey = (key: string, snoozedUntil?: number) => (snoozedUntil ? `${key}#${snoozedUntil}` : key)

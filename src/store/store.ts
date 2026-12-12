@@ -67,6 +67,7 @@ export interface AppState extends Persisted {
   lastTranscript?: { text: string; via: 'voice' | 'text' | 'tap'; provider?: string }
   lastReply?: Reply
   busy: boolean
+  transcribing: boolean // speech-to-text in flight (part of busy)
   explanation?: { medicineId: string; text: string }
   reminder?: ReminderState
   emergency?: EmergencyState
@@ -99,6 +100,7 @@ export const useApp = create<AppState>()((set) => ({
   demoOpen: typeof location !== 'undefined' && location.pathname.startsWith('/demo'),
   config: { stt: 'mock', llm: 'mock', sms: 'mock' },
   offline: false,
+  transcribing: false,
   conv: INITIAL_CONV,
   busy: false,
   set: (p) => set(p),

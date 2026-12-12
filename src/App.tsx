@@ -1,11 +1,14 @@
-import { Suspense, lazy, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef } from 'react'
 import { LogoMark } from './components/LogoMark'
 import { useApp } from './store/store'
 import { PatientHome } from './screens/PatientHome'
 import { EmergencyPanel } from './screens/EmergencyPanel'
 import { ReminderCard } from './screens/ReminderCard'
 import { StartGate } from './components/StartGate'
-import { SubTabs } from './components/SubTabs'
+import { formatClock } from './conversation/replyBuilder'
+import { useT, useUiLang } from './i18n/strings'
+import { go } from './lib/route'
+import { useNow } from './lib/useNow'
 
 const DemoControls = lazy(() => import('./screens/DemoControls').then((m) => ({ default: m.DemoControls })))
 const Chemist = lazy(() => import('./screens/Chemist').then((m) => ({ default: m.Chemist })))
@@ -15,8 +18,13 @@ export function App() {
   const hydrated = useApp((s) => s.hydrated)
   const role = useApp((s) => s.role)
   const demoOpen = useApp((s) => s.demoOpen)
+  const lang = useApp((s) => s.patient.language)
   // Full-screen overlays (emergency, reminder) are modal: the app behind them can't be reached by keyboard or screen reader.
   const overlay = useApp((s) => !!s.emergency || !!s.reminder)
+  // The patient's language on the root, so Indic line height and fonts apply (U5).
+  useEffect(() => {
+    document.documentElement.lang = role === 'chemist' ? 'en' : lang
+  }, [lang, role])
   if (!hydrated) return <div className="p-8 text-center text-ink-2">Loading…</div>
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
@@ -42,64 +50,71 @@ export function App() {
 
 function Patient() {
   const tab = useApp((s) => s.patientTab)
-  const set = useApp((s) => s.set)
+  const tr = useT()
+  if (tab === 'home') return <PatientHome />
   return (
-    <>
-      <SubTabs
-        value={tab}
-        onChange={(v) => set({ patientTab: v })}
-        options={[
-          ['home', 'होम · Home'],
-          ['history', 'दवाइयाँ और इतिहास · List & history'],
-        ]}
-      />
-      {tab === 'home' ? <PatientHome /> : <div className="pb-8"><Suspense fallback={<p className="py-8 text-center text-ink-2">Loading…</p>}><History /></Suspense></div>}
-    </>
+    <div className="pb-8">
+      <button onClick={() => go('patient', 'home')} className="mt-2 min-h-12 font-bold text-accent-2">
+        <span aria-hidden>← </span>{tr('back')}
+      </button>
+      <Suspense fallback={<p className="py-8 text-center text-ink-2">Loading…</p>}>
+        <History />
+      </Suspense>
+    </div>
   )
 }
 
 function Header({ inert }: { inert: boolean }) {
   const role = useApp((s) => s.role)
   const offline = useApp((s) => s.offline)
+  const voiceDown = useApp((s) => s.sttError === 'auth' || s.sttError === 'server')
+  const language = useApp((s) => s.patient.language)
   const set = useApp((s) => s.set)
+  const tr = useT()
+  const ui = useUiLang()
+  const now = useNow(15000)
   const taps = useRef<number[]>([])
   // Tapping the logo/name always goes to the patient's Home screen (from Chemist, History, anywhere).
   // Five quick taps still open the Demo controls.
   const onLogo = () => {
-    set({ role: 'patient', patientTab: 'home' })
-    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-    const now = Date.now()
-    taps.current = [...taps.current.filter((t) => now - t < 2000), now]
+    go('patient', 'home')
+    const t = Date.now()
+    taps.current = [...taps.current.filter((x) => t - x < 2000), t]
     if (taps.current.length >= 5) {
       taps.current = []
       set({ demoOpen: true })
     }
   }
+  const switchLang = () => {
+    const p = useApp.getState().patient
+    set({ patient: { ...p, language: language === 'en' ? 'hi' : 'en' }, conv: { ...useApp.getState().conv, lang: undefined } })
+  }
   return (
-    <header inert={inert} className="sticky top-0 z-20 border-b border-line bg-paper/95 px-4 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 backdrop-blur">
-      <div className="flex items-center justify-between gap-3">
-        <button onClick={onLogo} className="flex min-h-14 items-center gap-2 text-left" aria-label="DawaDost — होम · Home">
-          <LogoMark />
-          <span className="leading-tight">
-            <span className="font-display block text-2xl font-extrabold tracking-tight text-accent-2">DawaDost</span>
-            <span className="block text-sm text-ink-2">दवादोस्त</span>
-          </span>
+    <header inert={inert} className="sticky top-0 z-20 border-b border-line bg-paper/95 px-4 pt-[max(env(safe-area-inset-top),0.25rem)] pb-1 backdrop-blur">
+      <div className="flex items-center justify-between gap-2">
+        <button onClick={onLogo} className="flex min-h-12 items-center gap-2 text-left" aria-label="DawaDost — Home">
+          <LogoMark className="h-9 w-9" />
+          <span className="font-wordmark text-2xl font-extrabold tracking-tight text-accent-2">DawaDost</span>
         </button>
-        {offline && <span className="rounded-full bg-saffron-soft px-3 py-1 text-sm font-medium text-ink">Offline mode</span>}
+        <div className="flex items-center gap-2">
+          {role === 'chemist' ? (
+            <span className="rounded-full bg-accent-soft px-3 py-1 text-base font-bold text-accent-2">Chemist</span>
+          ) : (
+            <>
+              <button onClick={switchLang} aria-label={tr('switchLangLabel')} lang={ui === 'hi' ? 'en' : 'hi'} className="min-h-12 rounded-xl border-2 border-line px-3 text-base font-bold">
+                {tr('switchLang')}
+              </button>
+              <time className="text-base font-bold text-ink-2 tabular-nums">{formatClock(now, ui)}</time>
+            </>
+          )}
+        </div>
       </div>
-      <div role="tablist" aria-label="Role" className="mt-2 grid grid-cols-2 rounded-2xl bg-paper-2 p-1">
-        {(['patient', 'chemist'] as const).map((r) => (
-          <button
-            key={r}
-            role="tab"
-            aria-selected={role === r}
-            onClick={() => set({ role: r })}
-            className={`min-h-14 rounded-xl text-lg font-bold transition ${role === r ? 'bg-card text-accent-2 shadow-sm' : 'text-ink-2'}`}
-          >
-            {r === 'patient' ? 'मरीज़ · Patient' : 'केमिस्ट · Chemist'}
-          </button>
-        ))}
-      </div>
+      {(voiceDown || offline) && (
+        <div className="flex flex-wrap gap-2 pb-1">
+          {voiceDown && <span className="rounded-full bg-saffron-soft px-3 py-0.5 text-base font-bold text-ink">{tr('voiceDown')}</span>}
+          {offline && <span className="rounded-full bg-saffron-soft px-3 py-0.5 text-base font-medium text-ink">{tr('offline')}</span>}
+        </div>
+      )}
     </header>
   )
 }

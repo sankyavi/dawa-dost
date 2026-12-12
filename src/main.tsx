@@ -4,6 +4,9 @@ import './index.css'
 import { App } from './App'
 import { hydrate } from './store/store'
 import { loadConfig } from './providers'
+import { initRoute } from './lib/route'
+
+initRoute()
 
 void hydrate().then(loadConfig)
 
