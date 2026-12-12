@@ -3,6 +3,7 @@ import { MicButton } from '../components/MicButton'
 import { formatTime, label } from '../conversation/replyBuilder'
 import { todayDoses } from '../domain/schedule'
 import { useT, useUiLang } from '../i18n/strings'
+import { buzz } from '../lib/haptics'
 import { useNow } from '../lib/useNow'
 import { reminderFinished, reminderSnooze, reminderTaken } from '../store/scheduler'
 import { useApp } from '../store/store'
@@ -36,7 +37,7 @@ export function ReminderCard() {
         ))}
         <HeardLine />
         <div className="grid grid-cols-1 gap-2">
-          <button onClick={reminderTaken} className="min-h-16 rounded-xl bg-accent text-xl font-extrabold text-paper">✓ {tr('taken')}</button>
+          <button onClick={() => { buzz(); reminderTaken() }} className="min-h-16 rounded-xl bg-accent text-xl font-extrabold text-paper">✓ {tr('taken')}</button>
           <div className="grid grid-cols-2 gap-2">
             <button onClick={reminderSnooze} className="min-h-16 rounded-xl border-2 border-ink text-lg font-bold">{tr('remLater')}</button>
             <button onClick={() => void reminderFinished()} className="min-h-16 rounded-xl border-2 border-ink text-lg font-bold">{tr('remFinished')}</button>

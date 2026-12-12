@@ -63,6 +63,8 @@ const S = {
   callChemist: { hi: 'केमिस्ट को फ़ोन', en: 'Call chemist' },
   yes: { hi: 'हाँ', en: 'Yes' },
   no: { hi: 'ना', en: 'No' },
+  textSize: { hi: 'अक्षर का आकार', en: 'Text size' },
+  settings: { hi: 'जानकारी और अक्षर का आकार', en: 'About and text size' },
   // Reminder
   remTitle: { hi: 'दवा का समय', en: 'Time for your medicine' },
   remLater: { hi: 'बाद में (15 मिनट)', en: 'Later (15 min)' },

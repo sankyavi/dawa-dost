@@ -3,6 +3,7 @@ import { startRecording, stopRecording } from '../audio/recorder'
 import { tts, useRealStt } from '../providers'
 import { handleAudio } from '../store/conversation'
 import { useT } from '../i18n/strings'
+import { buzz } from '../lib/haptics'
 import { useApp } from '../store/store'
 import { Waveform } from './Waveform'
 
@@ -37,6 +38,7 @@ export function MicButton() {
 
   const start = () => {
     tts.stop()
+    buzz()
     setM('listening')
     // 28 s keeps a question inside one speech-engine request.
     starting.current = startRecording(28, () => void stop()).then((ok) => {
@@ -49,6 +51,7 @@ export function MicButton() {
   }
   const stop = async () => {
     if (modeRef.current !== 'listening') return
+    buzz()
     setM('idle')
     setT(false)
     await starting.current

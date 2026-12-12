@@ -24,8 +24,8 @@ export function Chemist() {
         value={tab}
         onChange={(v) => set({ chemistTab: v })}
         options={[
-          ['upload', 'पर्ची · Prescription'],
-          ['record', 'दवा रिकॉर्ड · Records'],
+          ['upload', 'Prescription'],
+          ['record', 'Records'],
         ]}
       />
       {toast && (
@@ -57,7 +57,9 @@ function Upload({ onVerified }: { onVerified: (m: Medicine) => void }) {
   const useSample = async () => run(await (await fetch('/demo/prescription.jpg')).blob())
 
   return (
-    <div className="mt-4 space-y-4">
+    // Tablets: the prescription stays on the left while the cards are checked on the right.
+    <div className="mt-4 space-y-4 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-6 md:space-y-0">
+      <div className="space-y-4 md:sticky md:top-20">
       <section className="rounded-2xl border-2 border-line bg-card p-4">
         <h2 className="font-display text-2xl font-extrabold">Prescription → cards</h2>
         <p className="text-lg text-ink-2">Photograph the prescription. DawaDost reads it into cards marked <b>Unverified</b>. Check each one, then verify.</p>
@@ -90,6 +92,8 @@ function Upload({ onVerified }: { onVerified: (m: Medicine) => void }) {
           <b>{drafts.length} unverified card{drafts.length > 1 ? 's' : ''}.</b> The patient can’t ask about these until they’re verified. Red fields were unclear on the prescription.
         </p>
       )}
+      </div>
+      <div className="space-y-4">
       {drafts.map((d) => (
         <MedicineEditor
           key={d.draftId}
@@ -100,6 +104,7 @@ function Upload({ onVerified }: { onVerified: (m: Medicine) => void }) {
           onVerify={(card, role, name) => onVerified(verifyAndSave(card, role, name))}
         />
       ))}
+      </div>
     </div>
   )
 }
@@ -108,12 +113,12 @@ function Records({ onVerified }: { onVerified: (m: Medicine) => void }) {
   const medicines = useApp((s) => s.medicines)
   const [open, setOpen] = useState<string>()
   return (
-    <div className="mt-4 space-y-3">
-      <p className="text-lg text-ink-2">Add a strip photo or voice note to any medicine. Saving re-verifies it under your name.</p>
+    <div className="mt-4 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
+      <p className="text-lg text-ink-2 md:col-span-2">Add a strip photo or voice note to any medicine. Saving re-verifies it under your name.</p>
       {medicines.map((m) =>
         open === m.id ? (
+          <div key={m.id} className="md:col-span-2">
           <MedicineEditor
-            key={m.id}
             initial={m}
             verifyLabel="Save & verify"
             onDiscard={() => setOpen(undefined)}
@@ -122,11 +127,12 @@ function Records({ onVerified }: { onVerified: (m: Medicine) => void }) {
               setOpen(undefined)
             }}
           />
+          </div>
         ) : (
           <button key={m.id} onClick={() => setOpen(m.id)} className="flex w-full items-center gap-3 overflow-hidden rounded-2xl border-2 border-line bg-card text-left">
             <MedPhoto med={m} className="h-20 w-24 shrink-0" />
             <span className="min-w-0 flex-1 py-2 pr-2">
-              <span className="block text-xl font-bold">{label(m)}</span>
+              <span className="line-clamp-2 block text-xl font-bold">{label(m)}</span>
               <VerifiedBadge verified={m.status === 'verified'} by={m.verifiedBy ? `${verifierText(m, 'en')}, ${formatShortDate(m.verifiedBy.at)}` : undefined} />
               <span className="block text-base text-ink-2">{m.recordingTranscript ? '🎙 voice note saved' : 'no voice note'} · tap to edit</span>
             </span>

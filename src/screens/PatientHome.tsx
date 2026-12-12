@@ -5,13 +5,15 @@ import { HeardLine, ReplyBubble } from '../components/ReplyBubble'
 import { TypeBox } from '../components/TypeBox'
 import { DISCLAIMER, useT } from '../i18n/strings'
 import { go } from '../lib/route'
-import { useApp } from '../store/store'
+import { useApp, type TextScale } from '../store/store'
 
 export function PatientHome() {
   const name = useApp((s) => s.patient.name)
   const showFallback = useApp((s) => !!s.lastReply?.showFallback)
   const tr = useT()
   const [about, setAbout] = useState(false)
+  const textScale = useApp((s) => s.textScale)
+  const set = useApp((s) => s.set)
   const lastReply = useApp((s) => s.lastReply)
   const answerRef = useRef<HTMLDivElement>(null)
 
@@ -55,15 +57,31 @@ export function PatientHome() {
         <button onClick={() => go('patient', 'history')} className="min-h-12 font-bold text-accent-2 underline decoration-2 underline-offset-4">
           {tr('allMeds')} <span aria-hidden>→</span>
         </button>
-        <button onClick={() => setAbout((v) => !v)} aria-expanded={about} aria-label={tr('about')} className="grid h-12 w-12 place-items-center rounded-full border-2 border-line font-wordmark text-xl font-extrabold text-ink-2">
+        <button onClick={() => setAbout((v) => !v)} aria-expanded={about} aria-label={tr('settings')} className="grid h-12 w-12 place-items-center rounded-full border-2 border-line font-wordmark text-xl font-extrabold text-ink-2">
           i
         </button>
       </div>
       {about && (
-        <p className="rise mb-2 rounded-2xl bg-card p-4 text-base text-ink-2">
-          <span lang="hi" className="block">{DISCLAIMER.hi}</span>
-          <span lang="en" className="mt-1 block">{DISCLAIMER.en}</span>
-        </p>
+        <div className="rise mb-2 rounded-2xl bg-card p-4">
+          <p className="font-bold" id="text-size">{tr('textSize')}</p>
+          <div role="group" aria-labelledby="text-size" className="mt-2 grid grid-cols-3 gap-2">
+            {(['A', 'A+', 'A++'] as const).map((l, i) => (
+              <button
+                key={l}
+                onClick={() => set({ textScale: i as TextScale })}
+                aria-pressed={textScale === i}
+                className={`min-h-14 rounded-xl border-2 font-extrabold ${textScale === i ? 'border-accent bg-accent text-paper' : 'border-line bg-paper'}`}
+                style={{ fontSize: `${1.1 + i * 0.2}rem` }}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-base text-ink-2">
+            <span lang="hi" className="block">{DISCLAIMER.hi}</span>
+            <span lang="en" className="mt-1 block">{DISCLAIMER.en}</span>
+          </p>
+        </div>
       )}
 
       {/* Primary action, docked at the bottom */}

@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { DoseEvent, DoseStatus, Medicine } from '../../shared/types'
 import { formatTime, label } from '../conversation/replyBuilder'
 import { todayDoses } from '../domain/schedule'
 import { t, useUiLang, type UiLang } from '../i18n/strings'
+import { buzz } from '../lib/haptics'
 import { useNow } from '../lib/useNow'
 import { markDosesTaken, tapMedicine, undoDoseTaken } from '../store/conversation'
 import { useApp } from '../store/store'
@@ -26,6 +27,16 @@ export function DoseList() {
   const medicines = useApp((s) => s.medicines)
   const lang = useUiLang()
   const byId = useMemo(() => new Map(medicines.map((m) => [m.id, m])), [medicines])
+  const [tick, setTick] = useState(0) // bumps on every Taken tap; shows the success tick
+  useEffect(() => {
+    if (!tick) return
+    const id = setTimeout(() => setTick(0), 900)
+    return () => clearTimeout(id)
+  }, [tick])
+  const onTaken = () => {
+    buzz()
+    setTick((n) => n + 1)
+  }
   const rows: Row[] = doses.flatMap((d) => {
     const m = byId.get(d.medicineId)
     return m ? [{ d, m }] : []
@@ -42,10 +53,15 @@ export function DoseList() {
 
   return (
     <div className="space-y-4">
+      {tick > 0 && (
+        <div aria-hidden key={tick} className="pointer-events-none fixed inset-0 z-30 grid place-items-center">
+          <span className="tick-pop grid h-28 w-28 place-items-center rounded-full bg-accent text-6xl font-extrabold text-paper shadow-lg">✓</span>
+        </div>
+      )}
       {slots.length > 0 && (
         <section aria-labelledby="dl-now" className="space-y-4">
           <h2 id="dl-now" className="text-xl font-extrabold">{t('takeNow', lang)}</h2>
-          {slots.map((slot) => <NowCard key={slot[0]!.d.key} slot={slot} lang={lang} />)}
+          {slots.map((slot) => <NowCard key={slot[0]!.d.key} slot={slot} lang={lang} onTaken={onTaken} />)}
         </section>
       )}
       {later.length > 0 && (
@@ -99,7 +115,7 @@ export function DoseList() {
 
 const EDGE: Partial<Record<DoseStatus, string>> = { due: 'border-saffron', snoozed: 'border-saffron', unconfirmed: 'border-saffron' }
 
-function NowCard({ slot, lang }: { slot: Row[]; lang: UiLang }) {
+function NowCard({ slot, lang, onTaken }: { slot: Row[]; lang: UiLang; onTaken: () => void }) {
   const first = slot[0]!.d
   const missed = slot.every((r) => r.d.status === 'unconfirmed')
   const status: DoseStatus = missed ? 'unconfirmed' : (slot.find((r) => r.d.status === 'due') ?? slot[0]!).d.status
@@ -123,7 +139,10 @@ function NowCard({ slot, lang }: { slot: Row[]; lang: UiLang }) {
         ))}
       </div>
       <button
-        onClick={() => markDosesTaken(slot.map(({ d, m }) => ({ doseKey: d.key, medicineId: m.id })))}
+        onClick={() => {
+          onTaken()
+          markDosesTaken(slot.map(({ d, m }) => ({ doseKey: d.key, medicineId: m.id })))
+        }}
         aria-label={`${slot.map((r) => label(r.m)).join(', ')} ${formatTime(first.time, 'en')}: mark taken`}
         className="min-h-16 w-full bg-accent text-xl font-extrabold text-paper"
       >

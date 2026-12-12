@@ -19,15 +19,19 @@ export function App() {
   const role = useApp((s) => s.role)
   const demoOpen = useApp((s) => s.demoOpen)
   const lang = useApp((s) => s.patient.language)
+  const textScale = useApp((s) => s.textScale)
   // Full-screen overlays (emergency, reminder) are modal: the app behind them can't be reached by keyboard or screen reader.
   const overlay = useApp((s) => !!s.emergency || !!s.reminder)
   // The patient's language on the root, so Indic line height and fonts apply (U5).
   useEffect(() => {
     document.documentElement.lang = role === 'chemist' ? 'en' : lang
   }, [lang, role])
+  useEffect(() => {
+    document.documentElement.style.fontSize = ['100%', '112.5%', '125%'][textScale]!
+  }, [textScale])
   if (!hydrated) return <div className="p-8 text-center text-ink-2">Loading…</div>
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
+    <div className={`mx-auto flex min-h-dvh flex-col ${role === 'chemist' ? 'max-w-5xl' : 'max-w-[480px]'}`}>
       <Header inert={overlay} />
       <main inert={overlay} className="flex flex-1 flex-col px-4">{role === 'patient' ? (
           <Patient />

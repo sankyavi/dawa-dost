@@ -84,6 +84,17 @@ body {
 .rise {
   animation: rise 0.25s ease-out both;
 }
+/* "Taken" tick (U8); prefers-reduced-motion below shortens it to a plain appear/disappear. */
+@keyframes tick-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  25% { transform: scale(1.08); opacity: 1; }
+  40% { transform: scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.tick-pop {
+  animation: tick-pop 0.9s ease-out both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

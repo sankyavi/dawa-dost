@@ -51,7 +51,11 @@ interface Persisted {
   demo: DemoSettings
   disclaimerSpoken: boolean
   remindedKeys: string[]
+  textScale: TextScale
 }
+
+/** Text size: 0 = A, 1 = A+, 2 = A++ (scales the root font size; everything is in rem). */
+export type TextScale = 0 | 1 | 2
 
 export interface AppState extends Persisted {
   hydrated: boolean
@@ -87,6 +91,7 @@ function freshPersisted(): Persisted {
     demo: { offsetMs: 0, mockStt: true, mockUtterance: '', forceMockLlm: false },
     disclaimerSpoken: false,
     remindedKeys: [],
+    textScale: 0,
   }
 }
 
@@ -134,7 +139,7 @@ export function setDemo(p: Partial<DemoSettings>): void {
 // ---------- Persistence (IndexedDB) ----------
 const KEY = 'dawadost:v1'
 const PERSISTED_KEYS: (keyof Persisted)[] = [
-  'patient', 'medicines', 'drafts', 'doseLog', 'turns', 'sms', 'demo', 'disclaimerSpoken', 'remindedKeys',
+  'patient', 'medicines', 'drafts', 'doseLog', 'turns', 'sms', 'demo', 'disclaimerSpoken', 'remindedKeys', 'textScale',
 ]
 
 export async function hydrate(): Promise<void> {

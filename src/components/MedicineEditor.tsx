@@ -8,10 +8,10 @@ import { VerifiedBadge } from './StatusChip'
 import { VoiceNote } from './VoiceNote'
 
 const TIMES: [TimeOfDay, string][] = [
-  ['morning', 'सुबह · Morning'],
-  ['afternoon', 'दोपहर · Afternoon'],
-  ['evening', 'शाम/डिनर · Evening'],
-  ['night', 'रात · Night'],
+  ['morning', 'Morning'],
+  ['afternoon', 'Afternoon'],
+  ['evening', 'Evening / dinner'],
+  ['night', 'Night'],
 ]
 const FOODS: [Food, string][] = [
   ['after', 'After food'],
@@ -24,6 +24,10 @@ const ROLES: [VerifierRole, string][] = [
   ['doctor', 'Doctor'],
   ['caregiver', 'Caregiver'],
 ]
+
+const FIELD_NAME: Record<ReviewableField, string> = {
+  name: 'Name', strength: 'Strength', dose: 'Dose', times: 'Times', food: 'Food', durationDays: 'Duration', purpose: 'Purpose',
+}
 
 let lastVerifier: { role: VerifierRole; name: string } = { role: 'chemist', name: '' }
 
@@ -55,13 +59,30 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
   const fieldCls = (f?: ReviewableField) =>
     `mt-1 min-h-14 w-full rounded-xl border-2 px-3 text-lg ${f && review(f) ? 'border-danger bg-review' : 'border-line bg-card'}`
   const check = canVerify(card, name)
-  const hintId = `verify-hint-${useId()}`
+  const uid = useId()
+  const hintId = `verify-hint-${uid}`
+  const fid = (k: ReviewableField | 'verifier') => `${uid}-${k}`
+  // What still blocks Verify, each linked to its field. Red (unclear) fields come first, in form order.
+  const ORDER: ReviewableField[] = ['name', 'strength', 'dose', 'durationDays', 'times', 'food', 'purpose']
+  const missing: { label: string; field: ReviewableField | 'verifier' }[] = [
+    ...ORDER.filter(review).map((f) => ({ label: `${FIELD_NAME[f]} unclear`, field: f })),
+    ...([['name', card.name], ['strength', card.strength], ['dose', card.dose], ['purpose', card.purpose]] as const)
+      .filter(([f, v]) => !v.trim() && !review(f))
+      .map(([f]) => ({ label: `${FIELD_NAME[f]} missing`, field: f })),
+    ...(!card.times.length && !review('times') ? [{ label: 'Pick a time', field: 'times' as const }] : []),
+    ...(!name.trim() ? [{ label: 'Your name', field: 'verifier' as const }] : []),
+  ]
+  const focusField = (k: ReviewableField | 'verifier') => {
+    const el = document.getElementById(fid(k))
+    el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    el?.focus({ preventScroll: true })
+  }
 
   const text = (label: string, key: 'name' | 'strength' | 'dose' | 'purpose', placeholder = '') => (
     <label className="block">
       <span className="text-base font-bold">{label}</span>
       {review(key) && <span className="ml-2 text-base font-bold text-danger-2">⚠ unclear — check</span>}
-      <input value={card[key]} placeholder={placeholder} onChange={(e) => update({ [key]: e.target.value }, key)} className={fieldCls(key)} />
+      <input id={fid(key)} aria-invalid={review(key) || undefined} value={card[key]} placeholder={placeholder} onChange={(e) => update({ [key]: e.target.value }, key)} className={fieldCls(key)} />
     </label>
   )
 
@@ -82,6 +103,8 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
         <label className="block">
           <span className="text-base font-bold">Duration (days)</span>
           <input
+            id={fid('durationDays')}
+            aria-invalid={review('durationDays') || undefined}
             inputMode="numeric"
             value={card.durationDays ?? ''}
             onChange={(e) => update({ durationDays: e.target.value ? Number(e.target.value.replace(/\D/g, '')) || undefined : undefined }, 'durationDays')}
@@ -93,11 +116,12 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
       <fieldset className={`mt-3 rounded-xl ${review('times') ? 'border-2 border-danger bg-review p-2' : ''}`}>
         <legend className="text-base font-bold">When {review('times') && <span className="text-danger-2">⚠ unclear — check</span>}</legend>
         <div className="mt-1 grid grid-cols-2 gap-2">
-          {TIMES.map(([t, lbl]) => {
+          {TIMES.map(([t, lbl], i) => {
             const on = card.times.includes(t)
             return (
               <button
                 key={t}
+                id={i === 0 ? fid('times') : undefined}
                 type="button"
                 aria-pressed={on}
                 onClick={() => {
@@ -116,7 +140,7 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
       <label className="mt-3 block">
         <span className="text-base font-bold">Food</span>
         {review('food') && <span className="ml-2 text-base font-bold text-danger-2">⚠ unclear on prescription — confirm</span>}
-        <select value={card.food} onChange={(e) => update({ food: e.target.value as Food }, 'food')} className={fieldCls('food')}>
+        <select id={fid('food')} aria-invalid={review('food') || undefined} value={card.food} onChange={(e) => update({ food: e.target.value as Food }, 'food')} className={fieldCls('food')}>
           {FOODS.map(([f, l]) => (
             <option key={f} value={f}>{l}</option>
           ))}
@@ -173,7 +197,8 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
         )}
       </div>
 
-      <section className="mt-4 rounded-2xl bg-paper-2 p-3" aria-label="Verification">
+      {/* Sticky while the card is on screen, so what's still missing is always in view (U10). */}
+      <section className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 rounded-b-2xl border-t-2 border-line bg-paper-2 p-3 shadow-[0_-6px_16px_-8px_rgba(42,33,26,0.25)]" aria-label="Verification">
         <p className="font-bold">Verify this card <span className="font-normal text-ink-2">· only verified medicines are ever answered</span></p>
         <div className="mt-2 grid grid-cols-[auto_1fr] gap-2">
           <select value={role} onChange={(e) => setRole(e.target.value as VerifierRole)} className="min-h-14 rounded-xl border-2 border-line bg-card px-2 text-lg" aria-label="Verifier role">
@@ -181,15 +206,29 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
               <option key={r} value={r}>{l}</option>
             ))}
           </select>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, e.g. Ramesh" className="min-h-14 min-w-0 rounded-xl border-2 border-line bg-card px-3 text-lg" aria-label="Verifier name" />
+          <input id={fid('verifier')} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, e.g. Ramesh" className="min-h-14 min-w-0 rounded-xl border-2 border-line bg-card px-3 text-lg" aria-label="Verifier name" />
         </div>
         {/* Always say why Verify is unavailable; turns red (and is announced) once they try anyway. */}
         {!check.ok && (
           <div id={hintId} className={`mt-2 text-base ${tried ? 'text-danger-2' : 'text-ink-2'}`} role={tried ? 'alert' : undefined}>
-            <p className="font-bold">To verify:</p>
-            <ul className="list-disc pl-6">
-              {check.problems.map((p) => <li key={p}>{p}</li>)}
-            </ul>
+            <p className="font-bold">Still to check:</p>
+            {missing.length ? (
+              <ul className="mt-1 flex flex-wrap gap-2">
+                {missing.map((m) => (
+                  <li key={m.label}>
+                    <button
+                      type="button"
+                      onClick={() => focusField(m.field)}
+                      className={`min-h-11 rounded-xl border-2 px-3 font-bold ${m.label.endsWith('unclear') ? 'border-danger bg-review text-danger-2' : 'border-line bg-card text-ink'}`}
+                    >
+                      {m.label} →
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="list-disc pl-6">{check.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+            )}
           </div>
         )}
         <div className="mt-2 flex gap-2">
