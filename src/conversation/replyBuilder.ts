@@ -188,8 +188,8 @@ export const R = {
   /** The speech engine failed (network, key, quota): ask again, and offer typing. */
   voiceFailed(lang: T): string {
     return lang === 'hi'
-      ? 'माफ़ कीजिए, आवाज़ हम तक नहीं पहुँची। फिर से बोलिए, या लिखकर पूछिए।'
-      : "Sorry, your voice didn't reach us. Try again, or type your question."
+      ? 'आवाज़ हम तक नहीं पहुँची। फिर से बोलिए, या लिखकर पूछिए।'
+      : "Your voice didn't reach us. Speak again, or type your question."
   },
   fallback(lang: T): string {
     return lang === 'hi'

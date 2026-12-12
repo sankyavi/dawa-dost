@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Chevron } from '../components/DoseList'
 import { MedPhoto } from '../components/MedPhoto'
 import { StatusChip, VerifiedBadge } from '../components/StatusChip'
 import { useTodayDoses } from '../components/DoseList'
@@ -25,7 +26,8 @@ export function History() {
               <MedPhoto med={m} className="w-24 shrink-0" />
               <div className="min-w-0 py-2 pr-3">
                 <p className="line-clamp-2 text-xl font-bold">{label(m)}</p>
-                <p className="text-lg text-ink-2">{m.purpose} · {m.appearance.tablet}, {m.appearance.strip}</p>
+                <p className="text-lg text-ink-2">{m.purpose}</p>
+                <p className="text-base text-ink-2">{m.appearance.tablet}, {m.appearance.strip}</p>
                 <VerifiedBadge
                   lang={ui}
                   verified={m.status === 'verified'}
@@ -45,7 +47,7 @@ export function History() {
             return (
               <li key={d.key} className="mb-3 ml-4">
                 <span className="absolute -left-[11px] mt-2 h-4 w-4 rounded-full border-4 border-paper bg-accent" aria-hidden />
-                <p className="text-lg font-bold tabular-nums">{formatTime(d.time, ui)} · {m ? label(m) : d.medicineId}</p>
+                <p className="text-lg font-bold"><span className="tabular-nums">{formatTime(d.time, ui)}</span> <span className="font-medium">{m ? label(m) : d.medicineId}</span></p>
                 <StatusChip status={d.status} />
               </li>
             )
@@ -60,8 +62,7 @@ export function History() {
           {[...turns].reverse().map((t, i) => (
             <li key={`${t.at}-${i}`} className={`rounded-2xl p-3 ${t.speaker === 'patient' ? 'ml-6 bg-card' : 'mr-6 bg-accent-soft'}`}>
               <p className="text-base font-bold text-ink-2">
-                {t.speaker === 'patient' ? tr('you') : 'DawaDost'} · {hhmm(t.at)} · {t.lang}
-                {t.via && t.via !== 'voice' ? ` · ${t.via}` : ''}
+                {t.speaker === 'patient' ? tr('you') : 'DawaDost'}, {hhmm(t.at)}
               </p>
               <p lang={t.lang}>{t.text}</p>
               {t.rawTranscript && <p className="text-base text-ink-2">raw transcript: “{t.rawTranscript}”</p>}
@@ -72,7 +73,7 @@ export function History() {
 
       <p className="border-t border-line pt-4 text-center">
         <button onClick={() => go('chemist')} className="min-h-12 text-base font-bold text-ink-2 underline underline-offset-4">
-          {t('forChemists', ui)} <span aria-hidden>→</span>
+          {t('forChemists', ui)} <Chevron className="inline align-[-3px]" />
         </button>
       </p>
     </div>

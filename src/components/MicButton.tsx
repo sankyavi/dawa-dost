@@ -14,7 +14,8 @@ type Mode = 'idle' | 'listening'
  * One identical frame everywhere (home, reminder, emergency): a large mic with its status text
  * beside it, so the bar stays short. Status lines are kept short so the frame never changes size.
  */
-export function MicButton() {
+/** `quiet`: another button is this screen's one action, so the mic is outlined instead of filled. */
+export function MicButton({ quiet = false }: { quiet?: boolean }) {
   const busy = useApp((s) => s.busy)
   const transcribing = useApp((s) => s.transcribing)
   const sttError = useApp((s) => s.sttError)
@@ -99,7 +100,7 @@ export function MicButton() {
       : ''
 
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-paper-2 p-2 text-ink">
+    <div className="flex items-center gap-4 text-ink">
       <div className="relative shrink-0">
         {listening && <span aria-hidden className="listening-ring absolute inset-0 rounded-full bg-accent" />}
         <button
@@ -112,12 +113,12 @@ export function MicButton() {
           onPointerCancel={onUp}
           onKeyDown={onKey}
           onContextMenu={(e) => e.preventDefault()}
-          className={`no-callout relative grid h-24 w-24 place-items-center rounded-full shadow-[0_5px_0_0_#0a4635] transition active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635] disabled:opacity-60 ${listening ? 'bg-saffron shadow-[0_5px_0_0_#8a4d10]' : 'bg-accent'}`}
+          className={`no-callout relative grid h-24 w-24 place-items-center rounded-full transition disabled:opacity-60 ${listening ? 'bg-saffron text-paper shadow-[0_5px_0_0_#7c3a06]' : quiet ? 'border-[3px] border-accent bg-card text-accent' : 'bg-accent text-paper shadow-[0_5px_0_0_#0a4635] active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635]'}`}
         >
           {busy ? (
-            <span className="h-9 w-9 animate-spin rounded-full border-4 border-paper border-t-transparent" aria-hidden />
+            <span className="h-9 w-9 animate-spin rounded-full border-4 border-current border-t-transparent" aria-hidden />
           ) : (
-            <svg viewBox="0 0 24 24" className="h-12 w-12 text-paper" fill="currentColor" aria-hidden>
+            <svg viewBox="0 0 24 24" className="h-12 w-12" fill="currentColor" aria-hidden>
               <rect x="8.5" y="2.5" width="7" height="12.5" rx="3.5" />
               <path d="M5 11.5a7 7 0 0 0 14 0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               <path d="M12 18.5v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

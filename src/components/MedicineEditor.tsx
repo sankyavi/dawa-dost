@@ -221,7 +221,7 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
                       onClick={() => focusField(m.field)}
                       className={`min-h-11 rounded-xl border-2 px-3 font-bold ${m.label.endsWith('unclear') ? 'border-danger bg-review text-danger-2' : 'border-line bg-card text-ink'}`}
                     >
-                      {m.label} →
+                      {m.label}
                     </button>
                   </li>
                 ))}

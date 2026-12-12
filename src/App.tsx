@@ -98,7 +98,7 @@ function Header({ inert }: { inert: boolean }) {
       <div className="flex items-center justify-between gap-2">
         <button onClick={onLogo} className="flex min-h-12 items-center gap-2 text-left" aria-label="DawaDost — Home">
           <LogoMark className="h-9 w-9" />
-          <span className="font-wordmark text-2xl font-extrabold tracking-tight text-accent-2">DawaDost</span>
+          <span className="text-2xl font-extrabold tracking-tight text-accent-2">DawaDost</span>
         </button>
         <div className="flex items-center gap-2">
           {role === 'chemist' ? (

@@ -4,21 +4,21 @@
   /* One family with matching designs across scripts (U5); Google serves each script only when used. */
   --font-sans: 'Anek Latin', 'Anek Devanagari', 'Anek Kannada', 'Anek Tamil', 'Anek Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
   --font-display: var(--font-sans);
-  /* Fraunces only for the DawaDost wordmark. */
-  --font-wordmark: 'Fraunces', Georgia, serif;
+  --font-wordmark: var(--font-sans);
 
-  /* Warm chemist-shop palette: paper, ink, one strong green accent. */
-  --color-paper: #f6efe3;
-  --color-paper-2: #efe5d3;
-  --color-card: #fffaf1;
-  --color-ink: #2a211a;
-  --color-ink-2: #5b4d40; /* AA on paper */
-  --color-line: #dccdb6;
-  --color-accent: #0e5e47; /* chemist green */
+  /* White page, warm trust: chemist green for the one action, marigold for "take now".
+     Red is reserved for emergencies. All text pairs pass WCAG AA on white. */
+  --color-paper: #ffffff;
+  --color-paper-2: #f5f5f4; /* quiet surface */
+  --color-card: #ffffff;
+  --color-ink: #1c1917; /* 17:1 on white */
+  --color-ink-2: #57534e; /* 7.6:1 */
+  --color-line: #e7e5e4;
+  --color-accent: #0f5e46; /* chemist green */
   --color-accent-2: #0a4635;
-  --color-accent-soft: #dcebe2;
-  --color-saffron: #c9731c;
-  --color-saffron-soft: #f8e6cf;
+  --color-accent-soft: #e8f3ee;
+  --color-saffron: #b45309; /* marigold, 5:1 */
+  --color-saffron-soft: #fef3e2;
   --color-danger: #b3261e;
   --color-danger-2: #8c1d17;
   --color-danger-soft: #fbe3e0;
@@ -59,16 +59,6 @@ body {
   touch-action: none;
 }
 
-.font-wordmark {
-  font-optical-sizing: auto;
-}
-
-/* Perforated strip edge: the one paper motif kept (U6) */
-.perforated {
-  background-image: radial-gradient(circle at 6px 50%, var(--color-paper) 3px, transparent 3.5px);
-  background-size: 14px 100%;
-  background-repeat: repeat-x;
-}
 
 @keyframes pulse-ring {
   0% { transform: scale(1); opacity: 0.55; }

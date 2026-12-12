@@ -9,6 +9,10 @@ import { reminderFinished, reminderSnooze, reminderTaken } from '../store/schedu
 import { useApp } from '../store/store'
 import { HeardLine } from '../components/ReplyBubble'
 
+/**
+ * Full-screen reminder. The time is the headline, the strips are the picture, and "Taken" is the
+ * one filled button, pinned to the bottom so it never needs a scroll. Speaking works too.
+ */
 export function ReminderCard() {
   const reminder = useApp((s) => s.reminder)
   const emergency = useApp((s) => s.emergency)
@@ -21,31 +25,39 @@ export function ReminderCard() {
   const doses = todayDoses(medicines, now, log).filter((d) => reminder.doseKeys.includes(d.key))
   const meds = [...new Set(doses.map((d) => d.medicineId))].map((id) => medicines.find((m) => m.id === id)).filter((m) => m !== undefined)
   if (!meds.length) return null
+  const two = meds.length > 1
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="rem-title" className="fixed inset-0 z-40 flex justify-center bg-paper">
-      <div className="flex w-full max-w-[480px] flex-col gap-3 overflow-y-auto p-5 [&>*]:shrink-0 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
-        <p className="text-lg font-bold text-saffron">⏰ {formatTime(doses[0]!.time, ui)}</p>
-        <h1 id="rem-title" className="text-4xl leading-tight font-extrabold">{tr('remTitle')}</h1>
-        {meds.map((m) => (
-          <div key={m.id} className="overflow-hidden rounded-2xl border-2 border-saffron bg-card">
-            <MedPhoto med={m} className="aspect-[16/9] w-full" />
-            <div className="p-3">
-              <p className="text-2xl font-extrabold">{label(m)}</p>
-              <p className="text-lg">{m.dose} · “{m.nicknames[0] ?? m.purpose}”</p>
-            </div>
+      <div className="flex w-full max-w-[480px] flex-col">
+        <div className="flex-1 overflow-y-auto px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-4">
+          <h1 id="rem-title" className="text-2xl font-extrabold text-saffron">{tr('remTitle')}</h1>
+          <p className="text-[2.5rem] leading-tight font-extrabold tabular-nums">{formatTime(doses[0]!.time, ui)}</p>
+          <div className={`mt-4 grid gap-3 ${two ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {meds.map((m) => (
+              <div key={m.id}>
+                <MedPhoto med={m} className={`w-full rounded-xl ${two ? 'aspect-[4/3]' : 'aspect-[16/9]'}`} />
+                <p className="mt-2 line-clamp-2 text-xl leading-snug font-extrabold">{label(m)}</p>
+                <p className="line-clamp-2 text-lg leading-snug text-ink-2">{m.dose}, “{m.nicknames[0] ?? m.purpose}”</p>
+              </div>
+            ))}
           </div>
-        ))}
-        <HeardLine />
-        <div className="grid grid-cols-1 gap-2">
-          <button onClick={() => { buzz(); reminderTaken() }} className="min-h-16 rounded-xl bg-accent text-xl font-extrabold text-paper">✓ {tr('taken')}</button>
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={reminderSnooze} className="min-h-16 rounded-xl border-2 border-ink text-lg font-bold">{tr('remLater')}</button>
-            <button onClick={() => void reminderFinished()} className="min-h-16 rounded-xl border-2 border-ink text-lg font-bold">{tr('remFinished')}</button>
+          <div className="mt-4 space-y-3">
+            <HeardLine />
+            <MicButton quiet />
+            <p className="text-base text-ink-2">{tr('remSay')}</p>
           </div>
         </div>
-        <div className="mt-1 space-y-2">
-          <MicButton />
-          <p className="text-center text-base text-ink-2">{tr('remSay')}</p>
+        <div className="border-t border-line bg-paper px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)]">
+          <button
+            onClick={() => { buzz(); reminderTaken() }}
+            className="min-h-16 w-full rounded-xl bg-accent text-xl font-extrabold text-paper shadow-[0_4px_0_0_#0a4635] active:translate-y-0.5 active:shadow-[0_2px_0_0_#0a4635]"
+          >
+            <span aria-hidden>✓ </span>{two ? tr('tookBoth') : tr('taken')}
+          </button>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button onClick={reminderSnooze} className="min-h-14 rounded-xl border-2 border-line text-lg font-bold">{tr('remLater')}</button>
+            <button onClick={() => void reminderFinished()} className="min-h-14 rounded-xl border-2 border-line text-lg font-bold">{tr('remFinished')}</button>
+          </div>
         </div>
       </div>
     </div>

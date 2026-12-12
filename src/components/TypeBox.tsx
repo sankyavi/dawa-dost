@@ -19,7 +19,7 @@ export function TypeBox({ autoOpen = false, slim = false }: { autoOpen?: boolean
   if (!open)
     return (
       <button onClick={() => setOpen(true)} className={`${slim ? 'min-h-12 shrink-0 px-1 text-left leading-tight' : 'min-h-12 w-full'} rounded-xl font-bold text-accent-2 underline decoration-2 underline-offset-4`}>
-        <span aria-hidden>⌨ </span>{tr('typeInstead')}
+        {tr('typeInstead')}
       </button>
     )
   return (

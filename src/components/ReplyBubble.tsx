@@ -6,6 +6,7 @@ import { answerYesNo, explain, playRecording, repeatLast, tapMedicine } from '..
 import { ordinal, useT, useUiLang } from '../i18n/strings'
 import { useApp } from '../store/store'
 import { MedPhoto } from './MedPhoto'
+import { usePrimary } from './DoseList'
 
 export function HeardLine() {
   const t = useApp((s) => s.lastTranscript)
@@ -34,6 +35,7 @@ export function ReplyBubble() {
   const focusMedicineId = useApp((s) => s.conv.focusMedicineId)
   const tr = useT()
   const ui = useUiLang()
+  const primary = usePrimary()
   const index = useMemo(() => new Map(medicines.map((m) => [m.id, m])), [medicines])
   if (!reply || reply.kind === 'emergency') return null
   const byId = (id: string) => index.get(id)
@@ -42,13 +44,13 @@ export function ReplyBubble() {
   const isChoice = !!reply.choices?.length
   const tone =
     reply.kind === 'refer' || reply.kind === 'unverified'
-      ? 'border-saffron bg-saffron-soft'
+      ? 'bg-saffron-soft'
       : reply.kind === 'unclear'
-        ? 'border-line bg-card'
-        : 'border-accent bg-card'
+        ? 'bg-paper-2'
+        : 'bg-accent-soft'
 
   return (
-    <section aria-live="polite" className={`rise rounded-2xl border-2 p-4 ${tone}`}>
+    <section aria-live="polite" className={`rise rounded-2xl p-4 ${tone}`}>
       <div className="flex items-start gap-3">
         <LogoMark className="mt-1 h-9 w-9 rounded-full" />
         <p className="text-[1.4rem] leading-snug font-bold" lang={reply.lang}>{reply.text}</p>
@@ -64,7 +66,7 @@ export function ReplyBubble() {
                 key={id}
                 onClick={() => void tapMedicine(id)}
                 disabled={busy}
-                className="overflow-hidden rounded-xl border-2 border-line bg-card text-left shadow-sm active:border-accent"
+                className="overflow-hidden rounded-xl border-2 border-line bg-card text-left active:border-accent"
               >
                 <MedPhoto med={m} className="aspect-[16/11] w-full" />
                 <span className="block p-2 leading-tight">
@@ -80,7 +82,7 @@ export function ReplyBubble() {
         photos.length > 0 && (
           <div className="mt-3 flex gap-3">
             {photos.map((m) => (
-              <figure key={m.id} className="w-1/2 overflow-hidden rounded-2xl border border-line bg-card">
+              <figure key={m.id} className="w-1/2 overflow-hidden rounded-xl bg-card">
                 <MedPhoto med={m} className="aspect-[16/11] w-full" />
                 <figcaption className="px-2 py-1 text-base font-bold">{label(m)}</figcaption>
               </figure>
@@ -91,24 +93,24 @@ export function ReplyBubble() {
 
       {reply.yesNo && (
         <div data-tap className="mt-3 grid grid-cols-2 gap-3">
-          <button onClick={() => void answerYesNo(true)} disabled={busy} className="min-h-16 rounded-xl bg-accent text-xl font-extrabold text-paper">
+          <button onClick={() => void answerYesNo(true)} disabled={busy} className={`min-h-16 rounded-xl text-xl font-extrabold ${primary === 'answer' ? 'bg-accent text-paper' : 'border-2 border-accent bg-card text-accent-2'}`}>
             {tr('yes')}
           </button>
-          <button onClick={() => void answerYesNo(false)} disabled={busy} className="min-h-16 rounded-xl border-2 border-ink text-xl font-extrabold">
+          <button onClick={() => void answerYesNo(false)} disabled={busy} className="min-h-16 rounded-xl border-2 border-ink bg-card text-xl font-extrabold">
             {tr('no')}
           </button>
         </div>
       )}
 
       {explanation && (
-        <p className="rise mt-3 rounded-2xl bg-accent-soft p-3 text-lg" lang={reply.lang}>
+        <p className="rise mt-3 rounded-xl bg-card p-3 text-lg" lang={reply.lang}>
           <span className="block text-base font-bold text-accent-2">{tr('inSimpleWords')}</span>
           {explanation.text}
         </p>
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <button onClick={repeatLast} className="min-h-14 flex-1 rounded-xl border-2 border-line bg-card px-3 font-bold">
+        <button onClick={repeatLast} className="min-h-14 flex-1 rounded-xl border-2 border-line bg-card px-3 font-bold text-ink">
           <span aria-hidden>↻ </span>{tr('repeat')}
         </button>
         {reply.buttons.includes('play_recording') && focus && (focus.recording || focus.recordingTranscript) && (
@@ -123,7 +125,7 @@ export function ReplyBubble() {
           </button>
         )}
         {reply.buttons.includes('call_chemist') && (
-          <a href={chemist.phone ? `tel:${chemist.phone}` : undefined} aria-disabled={!chemist.phone} className="grid min-h-14 flex-1 place-items-center rounded-xl bg-saffron px-3 text-center font-bold text-white">
+          <a href={chemist.phone ? `tel:${chemist.phone}` : undefined} aria-disabled={!chemist.phone} className={`grid min-h-14 flex-1 place-items-center rounded-xl px-3 text-center font-bold ${primary === 'call' ? 'bg-accent text-paper' : 'border-2 border-accent bg-card text-accent-2'}`}>
             <span><span aria-hidden>📞 </span>{tr('callChemist')}</span>
             {!chemist.phone && <span className="text-sm font-medium">(set DEMO_CHEMIST_PHONE)</span>}
           </a>
