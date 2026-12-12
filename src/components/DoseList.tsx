@@ -54,7 +54,7 @@ export function DoseList() {
           <ul className="space-y-2">
             {later.map(({ d, m }) => (
               <li key={d.key}>
-                <button onClick={() => void tapMedicine(m.id)} className="flex w-full items-center gap-4 overflow-hidden rounded-2xl border-l-8 border-line bg-card pr-4 text-left">
+                <button onClick={() => void tapMedicine(m.id)} className="flex w-full items-center gap-4 overflow-hidden rounded-2xl border-2 border-line bg-card pr-4 text-left">
                   <MedPhoto med={m} className="h-16 w-20 shrink-0" />
                   <span className="w-28 shrink-0 font-bold text-ink-2 tabular-nums">{formatTime(d.time, lang)}</span>
                   <span className="line-clamp-2 min-w-0 flex-1 font-bold">{label(m)}</span>
@@ -66,13 +66,13 @@ export function DoseList() {
         </section>
       )}
       {done.length > 0 && (
-        <details className="group rounded-2xl border-l-8 border-accent bg-card">
+        <details className="group rounded-2xl border-2 border-accent/30 bg-accent-soft">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 px-4 text-lg font-bold text-accent-2">
             <StatusIcon status="taken" />
             {t('doneCount', lang, { n: done.length })}
             <span aria-hidden className="ml-auto text-ink-2 transition group-open:rotate-180">▾</span>
           </summary>
-          <ul className="border-t border-line">
+          <ul className="border-t border-accent/20 bg-card">
             {done.map(({ d, m }) => (
               <li key={d.key} className="flex min-h-14 items-center gap-2 px-4 py-1">
                 <span className="min-w-0 flex-1">
@@ -105,7 +105,7 @@ function NowCard({ slot, lang }: { slot: Row[]; lang: UiLang }) {
   const status: DoseStatus = missed ? 'unconfirmed' : (slot.find((r) => r.d.status === 'due') ?? slot[0]!).d.status
   const takeLabel = slot.length === 1 ? t('taken', lang) : slot.length === 2 ? t('tookBoth', lang) : t('tookAll', lang)
   return (
-    <article className={`overflow-hidden rounded-2xl border-l-8 bg-card shadow-sm ${EDGE[status] ?? 'border-line'}`}>
+    <article className={`overflow-hidden rounded-2xl border-2 bg-card shadow-sm ${EDGE[status] ?? 'border-line'}`}>
       <p className="flex items-center gap-2 px-4 pt-3 text-lg font-bold">
         <StatusIcon status={status} />
         <span className="tabular-nums">{formatTime(first.time, lang)}</span>
