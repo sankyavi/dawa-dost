@@ -169,7 +169,7 @@ export interface VerifyCheck {
 
 export function canVerify(card: Medicine, verifierName: string): VerifyCheck {
   const problems: string[] = []
-  if (card.needsReview?.length) problems.push(`Check the red fields: ${card.needsReview.join(', ')}`)
+  if (card.needsReview?.length) problems.push(`Check the amber fields: ${card.needsReview.join(', ')}`)
   if (!card.name.trim()) problems.push('Medicine name is missing')
   if (!card.strength.trim()) problems.push('Strength is missing')
   if (!card.dose.trim()) problems.push('Dose is missing')

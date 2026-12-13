@@ -113,7 +113,7 @@ function Header({ inert }: { inert: boolean }) {
           <span aria-hidden className="grid h-10 w-10 place-items-center rounded-[12px] bg-accent text-paper">
             <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
           </span>
-          <span className="leading-[1.1]">
+          <span className={`leading-[1.1] ${role === 'chemist' ? 'hidden min-[380px]:block' : ''}`}>
             <span className="block text-xl font-bold">DawaDost</span>
             <span lang="hi" className="block text-sm leading-[1.1] text-ink-2">दवादोस्त</span>
           </span>
@@ -121,8 +121,8 @@ function Header({ inert }: { inert: boolean }) {
         <div className="flex items-center gap-2">
           {role === 'chemist' ? (
             <>
-              <span className="rounded-full bg-accent-soft px-3 py-1 text-base font-bold text-accent-2">Chemist mode</span>
-              <button onClick={requestHandBack} className="min-h-12 rounded-xl border-2 border-line px-4 text-base font-bold">
+              <span className="rounded-full bg-accent-soft px-3 py-1.5 text-[15px] font-bold whitespace-nowrap text-accent">Chemist mode</span>
+              <button onClick={requestHandBack} className="h-11 shrink-0 rounded-full border border-line bg-card px-3.5 text-base font-semibold">
                 Exit
               </button>
             </>

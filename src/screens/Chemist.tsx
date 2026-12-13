@@ -139,13 +139,13 @@ function Upload({ onVerified }: { onVerified: (m: Medicine) => void }) {
           </div>
         </div>
         {state === 'reading' && <p className="mt-3 font-bold" aria-live="polite">Reading prescription…</p>}
-        {state === 'error' && <p className="mt-3 font-bold text-danger-2">Couldn’t read that photo. Try again in better light.</p>}
+        {state === 'error' && <p className="mt-3 font-bold text-saffron">Couldn’t read that photo. Try again in better light.</p>}
         {rxUrl && <img src={rxUrl} alt="Uploaded prescription" className="mt-3 max-h-64 w-full rounded-xl border border-line object-contain" />}
       </section>
 
       {drafts.length > 0 && (
-        <p className="rounded-2xl border-2 border-dashed border-danger bg-danger-soft p-3 text-lg">
-          <b>{drafts.length} unverified card{drafts.length > 1 ? 's' : ''}.</b> The patient can’t ask about these until they’re verified. Red fields were unclear on the prescription.
+        <p className="rounded-[20px] border-[1.5px] border-dashed border-saffron bg-saffron-soft p-3 text-lg">
+          <b>{drafts.length} unverified card{drafts.length > 1 ? 's' : ''}.</b> The patient can’t ask about these until they’re verified. Amber fields were unclear on the prescription.
         </p>
       )}
       </div>

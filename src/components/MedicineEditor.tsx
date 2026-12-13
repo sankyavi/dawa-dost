@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { Food, Medicine, ReviewableField, TimeOfDay, VerifierRole, Warning } from '../../shared/types'
 import { WARNING_LABEL, canVerify, withGapReview } from '../domain/chemist'
+import { formatTime } from '../conversation/replyBuilder'
 import { deriveSchedule, slotsOf } from '../domain/schedule'
 import { useApp } from '../store/store'
 import { savePhoto } from '../store/chemist'
@@ -16,7 +17,7 @@ const TIMES: [TimeOfDay, string][] = [
 ]
 const FOODS: [Food, string][] = [
   ['after', 'After food'],
-  ['before', 'Before food / empty stomach'],
+  ['before', 'Empty stomach / before food'],
   ['with', 'With food'],
   ['any', 'Any time'],
 ]
@@ -71,8 +72,12 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
   const apartFromOthers = others.flatMap((o) => (o.separateFrom ?? []).filter((r) => r.name.trim().toLowerCase() === card.name.trim().toLowerCase()).map((r) => ({ name: o.name, hours: r.hours })))
   const review = (f: ReviewableField) => card.needsReview?.includes(f)
   const fieldCls = (f?: ReviewableField) =>
-    `mt-1 min-h-14 w-full rounded-xl border-2 px-3 text-lg ${f && review(f) ? 'border-danger bg-review' : 'border-line bg-card'}`
+    `mt-1.5 min-h-[52px] w-full rounded-[14px] border-[1.5px] px-3.5 text-lg ${f && review(f) ? 'border-dashed border-saffron bg-saffron-soft' : 'border-line bg-card'}`
   const check = canVerify(card, name)
+  // The time a slot gives: its exact time if set, else from the routine (what the patient will hear).
+  const at = (t: TimeOfDay) => card.clock?.[t] ?? deriveSchedule({ ...card, times: [t], clock: {} }, routine)[0] ?? ''
+  const patientFirst = useApp((s) => s.patient.name.split(' ')[0] || 'The patient')
+  const pill = (on: boolean) => `min-h-11 rounded-full px-3.5 text-base font-semibold ${on ? 'bg-accent text-paper' : 'border-[1.5px] border-line bg-card'}`
   const uid = useId()
   const hintId = `verify-hint-${uid}`
   const fid = (k: ReviewableField | 'verifier') => `${uid}-${k}`
@@ -95,40 +100,29 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
   const text = (label: string, key: 'name' | 'strength' | 'dose' | 'purpose', placeholder = '') => (
     <label className="block">
       <span className="text-base font-bold">{label}</span>
-      {review(key) && <span className="ml-2 text-base font-bold text-danger-2">⚠ unclear — check</span>}
+      {review(key) && <span className="ml-2 text-base font-bold text-saffron">⚠ unclear — check</span>}
       <input id={fid(key)} aria-invalid={review(key) || undefined} value={card[key]} placeholder={placeholder} onChange={(e) => update({ [key]: e.target.value }, key)} className={fieldCls(key)} />
     </label>
   )
 
   return (
-    <article className="rounded-2xl border-2 border-line bg-card p-4 shadow-sm">
+    <article className="rounded-[28px] border-[1.5px] border-line bg-card p-5">
       <header className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-2xl font-extrabold">{card.name || 'New medicine'} {card.strength}</h3>
+          <h3 className="text-2xl font-bold">{card.name || 'New medicine'} {card.strength}</h3>
           {linked && <p className="text-base text-ink-2">Updates the existing record on verify</p>}
         </div>
         <VerifiedBadge verified={card.status === 'verified'} />
       </header>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        {text('Name', 'name')}
+      <div className="mt-3 grid grid-cols-3 gap-2.5">
+        <div className="col-span-2">{text('Medicine', 'name')}</div>
         {text('Strength', 'strength', '500mg')}
-        {text('Dose', 'dose', '1 tablet')}
-        <label className="block">
-          <span className="text-base font-bold">Duration (days)</span>
-          <input
-            id={fid('durationDays')}
-            aria-invalid={review('durationDays') || undefined}
-            inputMode="numeric"
-            value={card.durationDays ?? ''}
-            onChange={(e) => update({ durationDays: e.target.value ? Number(e.target.value.replace(/\D/g, '')) || undefined : undefined }, 'durationDays')}
-            className={fieldCls('durationDays')}
-          />
-        </label>
+        <div className="col-span-3">{text('Dose each time', 'dose', '1 tablet')}</div>
       </div>
 
-      <fieldset className={`mt-3 rounded-xl ${review('times') ? 'border-2 border-danger bg-review p-2' : ''}`}>
-        <legend className="text-base font-bold">When {review('times') && <span className="text-danger-2">⚠ unclear — check</span>}</legend>
+      <fieldset className={`mt-4 rounded-2xl ${review('times') ? 'border-[1.5px] border-dashed border-saffron bg-saffron-soft p-2' : ''}`}>
+        <legend className="text-base font-bold">When {review('times') && <span className="text-saffron">⚠ unclear — check</span>}</legend>
         <div className="mt-1 grid grid-cols-2 gap-2">
           {TIMES.map(([t, lbl], i) => {
             const on = card.times.includes(t)
@@ -144,9 +138,10 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
                   if (on) delete clock[t]
                   update({ times, clock }, 'times')
                 }}
-                className={`min-h-14 rounded-xl border-2 px-2 text-base font-bold ${on ? 'border-accent bg-accent text-paper' : 'border-line bg-paper'}`}
+                className={`min-h-14 rounded-2xl px-2 py-1.5 text-[17px] leading-tight font-semibold ${on ? 'bg-accent text-paper' : 'border-[1.5px] border-line bg-card'}`}
               >
                 {on ? '✓ ' : ''}{lbl}
+                <span className={`block text-sm font-normal tabular-nums ${on ? '' : 'text-ink-2'}`}>{formatTime(at(t), 'en')}</span>
               </button>
             )
           })}
@@ -178,19 +173,20 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
         )}
       </fieldset>
 
-      <label className="mt-3 block">
-        <span className="text-base font-bold">Food</span>
-        {review('food') && <span className="ml-2 text-base font-bold text-danger-2">⚠ unclear on prescription — confirm</span>}
-        <select id={fid('food')} aria-invalid={review('food') || undefined} value={card.food} onChange={(e) => update({ food: e.target.value as Food }, 'food')} className={fieldCls('food')}>
-          {FOODS.map(([f, l]) => (
-            <option key={f} value={f}>{l}</option>
+      <fieldset className={`mt-4 rounded-2xl ${review('food') ? 'border-[1.5px] border-dashed border-saffron bg-saffron-soft p-2' : ''}`}>
+        <legend className="text-[17px] font-bold">Food {review('food') && <span className="text-base text-saffron">⚠ unclear on prescription — confirm</span>}</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {FOODS.map(([f, l], i) => (
+            <button key={f} id={i === 0 ? fid('food') : undefined} type="button" aria-pressed={card.food === f} onClick={() => update({ food: f }, 'food')} className={pill(card.food === f)}>
+              {card.food === f ? '✓ ' : ''}{l}
+            </button>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
       {card.food === 'before' && (
         <label className="mt-3 block">
           <span className="text-base font-bold">Minutes before the meal</span>
-          {review('mealGap') && <span className="ml-2 text-base font-bold text-danger-2">⚠ say how long</span>}
+          {review('mealGap') && <span className="ml-2 text-base font-bold text-saffron">⚠ say how long</span>}
           <input
             id={fid('mealGap')}
             inputMode="numeric"
@@ -203,14 +199,42 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
         </label>
       )}
 
-      <fieldset className="mt-3">
-        <legend className="text-base font-bold">Warnings <span className="font-normal text-ink-2">· the patient hears these as noted by you</span></legend>
+      <fieldset className={`mt-4 rounded-2xl ${review('durationDays') ? 'border-[1.5px] border-dashed border-saffron bg-saffron-soft p-2' : ''}`}>
+        <legend className="text-[17px] font-bold">Course {review('durationDays') && <span className="text-base text-saffron">⚠ unclear — check</span>}</legend>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {([5, 15, 30, undefined] as const).map((d) => {
+            const on = card.durationDays === d
+            return (
+              <button key={d ?? 'ongoing'} type="button" aria-pressed={on} onClick={() => update({ durationDays: d }, 'durationDays')} className={pill(on)}>
+                {on ? '✓ ' : ''}{d ? `${d} days` : 'Ongoing'}
+              </button>
+            )
+          })}
+          <label className="flex items-center gap-2 text-base font-semibold text-ink-2">
+            or
+            <input
+              id={fid('durationDays')}
+              aria-invalid={review('durationDays') || undefined}
+              aria-label="Days of the course"
+              inputMode="numeric"
+              value={card.durationDays ?? ''}
+              placeholder="—"
+              onChange={(e) => update({ durationDays: e.target.value ? Number(e.target.value.replace(/\D/g, '')) || undefined : undefined }, 'durationDays')}
+              className="min-h-11 w-16 rounded-[12px] border-[1.5px] border-line bg-card text-center text-lg text-ink"
+            />
+            days
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-4">
+        <legend className="text-[17px] font-bold">Warnings <span className="font-normal text-ink-2">· the patient hears these as noted by you</span></legend>
         <div className="mt-1 flex flex-wrap gap-2">
           {(Object.keys(WARNING_LABEL) as Warning[]).map((w) => {
             const on = !!card.warnings?.includes(w)
             return (
-              <button key={w} type="button" aria-pressed={on} onClick={() => toggleWarning(w)} className={`min-h-12 rounded-full border-2 px-4 font-bold ${on ? 'border-saffron bg-saffron-soft text-ink' : 'border-line bg-paper'}`}>
-                {on ? '⚠ ' : '+ '}{WARNING_LABEL[w]}
+              <button key={w} type="button" aria-pressed={on} onClick={() => toggleWarning(w)} className={pill(on)}>
+                {on ? '✓ ' : '+ '}{WARNING_LABEL[w]}
               </button>
             )
           })}
@@ -234,12 +258,12 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
           ))}
         </ul>
         {others.length > 0 && (
-          <div className="mt-2 grid grid-cols-[1fr_5rem_auto] gap-2">
-            <select value={apartWith} onChange={(e) => setApartWith(e.target.value)} aria-label="Medicine to keep apart from" className="min-h-12 rounded-xl border-2 border-line bg-card px-2">
+          <div className="mt-2 grid grid-cols-[minmax(0,1fr)_4rem_auto] gap-2">
+            <select value={apartWith} onChange={(e) => setApartWith(e.target.value)} aria-label="Medicine to keep apart from" className="min-h-12 min-w-0 rounded-[14px] border-[1.5px] border-line bg-card px-2">
               <option value="">Choose a medicine…</option>
               {others.map((o) => <option key={o.id} value={o.name}>{o.name} {o.strength}</option>)}
             </select>
-            <input value={apartHours} inputMode="numeric" onChange={(e) => setApartHours(e.target.value.replace(/\D/g, ''))} aria-label="Hours apart" className="min-h-12 rounded-xl border-2 border-line bg-card px-2 text-center" />
+            <input value={apartHours} inputMode="numeric" onChange={(e) => setApartHours(e.target.value.replace(/\D/g, ''))} aria-label="Hours apart" className="min-h-12 rounded-[14px] border-[1.5px] border-line bg-card px-2 text-center" />
             <button
               type="button"
               disabled={!apartWith || !Number(apartHours)}
@@ -259,7 +283,7 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
       <div className="mt-3 grid grid-cols-1 gap-3">
         {text('Purpose (what it is for)', 'purpose', 'sugar, blood pressure…')}
         <label className="block">
-          <span className="text-base font-bold">Nicknames the patient uses <span className="font-normal text-ink-2">(comma-separated)</span></span>
+          <span className="text-base font-bold">What {patientFirst} calls it <span className="font-normal text-ink-2">(comma-separated)</span></span>
           <input
             value={card.nicknames.join(', ')}
             onChange={(e) => update({ nicknames: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })}
@@ -282,7 +306,7 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
       <div className="mt-3 flex items-center gap-3">
         <MedPhoto med={card} className="h-20 w-28 shrink-0 rounded-xl border border-line" />
         <label className="grid min-h-14 flex-1 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-accent px-2 text-center font-bold text-accent-2">
-          📷 Photograph the strip
+          📷 Photo of the strip, so {patientFirst} knows it
           <input
             type="file"
             accept="image/*"
@@ -307,19 +331,19 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
       </div>
 
       {/* Sticky while the card is on screen, so what's still missing is always in view (U10). */}
-      <section className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 rounded-b-2xl bg-paper-2 p-3 shadow-[0_-6px_16px_-8px_rgba(42,33,26,0.25)]" aria-label="Verification">
+      <section className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-5 rounded-b-[28px] border-t border-line bg-card p-4" aria-label="Verification">
         <p className="font-bold">Verify this card <span className="font-normal text-ink-2">· only verified medicines are ever answered</span></p>
         <div className="mt-2 grid grid-cols-[auto_1fr] gap-2">
-          <select value={role} onChange={(e) => setRole(e.target.value as VerifierRole)} className="min-h-14 rounded-xl border-2 border-line bg-card px-2 text-lg" aria-label="Verifier role">
+          <select value={role} onChange={(e) => setRole(e.target.value as VerifierRole)} className="min-h-14 rounded-[14px] border-[1.5px] border-line bg-card px-2 text-lg" aria-label="Verifier role">
             {ROLES.map(([r, l]) => (
               <option key={r} value={r}>{l}</option>
             ))}
           </select>
-          <input id={fid('verifier')} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, e.g. Ramesh" className="min-h-14 min-w-0 rounded-xl border-2 border-line bg-card px-3 text-lg" aria-label="Verifier name" />
+          <input id={fid('verifier')} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, e.g. Ramesh" className="min-h-14 min-w-0 rounded-[14px] border-[1.5px] border-line bg-card px-3 text-lg" aria-label="Verifier name" />
         </div>
         {/* Always say why Verify is unavailable; turns red (and is announced) once they try anyway. */}
         {!check.ok && (
-          <div id={hintId} className={`mt-2 text-base ${tried ? 'text-danger-2' : 'text-ink-2'}`} role={tried ? 'alert' : undefined}>
+          <div id={hintId} className={`mt-2 text-base ${tried ? 'text-saffron' : 'text-ink-2'}`} role={tried ? 'alert' : undefined}>
             <p className="font-bold">Still to check:</p>
             {missing.length ? (
               <ul className="mt-1 flex flex-wrap gap-2">
@@ -328,7 +352,7 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
                     <button
                       type="button"
                       onClick={() => focusField(m.field)}
-                      className={`min-h-11 rounded-xl border-2 px-3 font-bold ${m.label.endsWith('unclear') ? 'border-danger bg-review text-danger-2' : 'border-line bg-card text-ink'}`}
+                      className={`min-h-11 rounded-xl border-2 px-3 font-bold ${m.label.endsWith('unclear') ? 'border-saffron bg-saffron-soft text-saffron' : 'border-line bg-card text-ink'}`}
                     >
                       {m.label}
                     </button>
@@ -350,14 +374,15 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
             }}
             aria-disabled={!check.ok}
             aria-describedby={check.ok ? undefined : hintId}
-            className={`min-h-14 flex-1 rounded-xl text-lg font-extrabold ${check.ok ? 'bg-accent text-paper' : 'bg-line text-ink-2'}`}
+            className={`min-h-[60px] flex-1 rounded-[18px] text-[19px] font-bold ${check.ok ? 'bg-accent text-paper' : 'bg-line text-ink-2'}`}
           >
-            ✓ {verifyLabel} as {ROLES.find((r) => r[0] === role)![1]}
+            ✓ {verifyLabel} as {ROLES.find((r) => r[0] === role)![1]}{name.trim() ? ` ${name.trim().split(' ')[0]}` : ''}
           </button>
           {onDiscard && (
-            <button onClick={onDiscard} className="min-h-14 rounded-xl border-2 border-line px-4 font-bold">Discard</button>
+            <button onClick={onDiscard} className="min-h-[60px] rounded-[18px] border-[1.5px] border-line-2 px-4 font-semibold">Discard</button>
           )}
         </div>
+        {card.status !== 'verified' && <p className="mt-2 text-center text-sm text-ink-2">{patientFirst} hears nothing about this medicine until you verify it.</p>}
       </section>
     </article>
   )

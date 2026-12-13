@@ -157,7 +157,7 @@ export function MicButton({ quiet = false, dock = false, pill }: { quiet?: boole
           {button}
         </div>
         <div className="mt-1.5 w-full" aria-live="polite">
-          <p className="text-base leading-tight font-bold">{busy || listening ? title : bi('micAsk', ui)}</p>
+          <p className="text-[15px] leading-tight font-bold whitespace-nowrap">{busy || listening ? title : bi('micAsk', ui)}</p>
           {(busy || listening || errorLine) && <div className="[&>p]:text-sm [&>p]:leading-snug">{subLine}</div>}
         </div>
       </div>

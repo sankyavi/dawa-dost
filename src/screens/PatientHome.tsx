@@ -51,7 +51,7 @@ export function PatientHome() {
   }, [lastReply])
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex flex-1 flex-col">
       {settingsOpen && (
         <div className="rise mt-3 rounded-[28px] border border-line bg-card p-5">
           <p className="font-bold" id="text-size">{bi('textSize', ui)}</p>
@@ -125,12 +125,12 @@ export function PatientHome() {
 
       {/* The bottom bar (design screen 1): Today, the mic in the middle, All medicines. */}
       <nav ref={dockRef} aria-label="Main" className="sticky bottom-0 z-10 -mx-4 mt-auto flex items-end justify-between gap-1 rounded-t-[28px] border-t border-line bg-card px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-        <button aria-current="page" className="flex min-h-14 w-[88px] shrink-0 flex-col items-center gap-0.5 text-[15px] font-semibold text-accent">
+        <button aria-current="page" className="flex min-h-14 min-w-16 shrink-0 flex-col whitespace-nowrap items-center gap-0.5 text-[15px] font-semibold text-accent">
           <svg aria-hidden viewBox="0 0 24 24" className="h-[26px] w-[26px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /></svg>
           {bi('navToday', ui)}
         </button>
         <MicButton dock quiet={empty || primary !== 'mic'} />
-        <button onClick={() => go('patient', 'history')} disabled={empty} className="flex min-h-14 w-[88px] shrink-0 flex-col items-center gap-0.5 text-[15px] font-semibold text-ink-2 disabled:opacity-40">
+        <button onClick={() => go('patient', 'history')} disabled={empty} className="flex min-h-14 min-w-16 shrink-0 flex-col whitespace-nowrap items-center gap-0.5 text-[15px] font-semibold text-ink-2 disabled:opacity-40">
           <svg aria-hidden viewBox="0 0 24 24" className="h-[26px] w-[26px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
           {bi('navAll', ui)}
         </button>
