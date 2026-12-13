@@ -49,7 +49,7 @@ export function StartGate() {
         <button
           onClick={start}
           disabled={working}
-          className="mt-8 min-h-20 w-full rounded-xl bg-accent text-2xl font-extrabold text-paper shadow-[0_6px_0_0_#0a4635] active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635]"
+          className="mt-8 min-h-20 w-full rounded-xl bg-accent text-2xl font-extrabold text-paper active:translate-y-1"
         >
           शुरू करें · Start DawaDost
           <span className="block text-base font-medium opacity-90">{realStt ? 'turns on sound & microphone' : 'turns on sound'}</span>

@@ -79,7 +79,7 @@ const Buttons = ({ children }: { children: ReactNode }) => <div className="mt-au
 
 function Primary({ onClick, lang, children }: { onClick: () => void; lang?: string; children: ReactNode }) {
   return (
-    <button onClick={onClick} lang={lang} className="min-h-20 w-full rounded-xl bg-accent px-4 text-2xl font-extrabold text-paper shadow-[0_6px_0_0_#0a4635] active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635]">
+    <button onClick={onClick} lang={lang} className="min-h-20 w-full rounded-xl bg-accent px-4 text-2xl font-extrabold text-paper active:translate-y-1">
       {children}
     </button>
   )

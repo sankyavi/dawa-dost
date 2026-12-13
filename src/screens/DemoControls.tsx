@@ -67,11 +67,11 @@ export function DemoControls() {
         <section className="mt-4 rounded-2xl bg-paper p-4">
           <label className="flex min-h-14 items-center justify-between gap-3 font-bold">
             Mock speech-to-text
-            <input type="checkbox" className="h-7 w-7 accent-[#0e5e47]" checked={demo.mockStt} onChange={(e) => setDemo({ mockStt: e.target.checked })} />
+            <input type="checkbox" className="h-7 w-7 accent-[#3d3bb8]" checked={demo.mockStt} onChange={(e) => setDemo({ mockStt: e.target.checked })} />
           </label>
           <label className="flex min-h-14 items-center justify-between gap-3 font-bold">
             Force mock LLM
-            <input type="checkbox" className="h-7 w-7 accent-[#0e5e47]" checked={demo.forceMockLlm} onChange={(e) => setDemo({ forceMockLlm: e.target.checked })} />
+            <input type="checkbox" className="h-7 w-7 accent-[#3d3bb8]" checked={demo.forceMockLlm} onChange={(e) => setDemo({ forceMockLlm: e.target.checked })} />
           </label>
           <p className="text-base text-ink-2">
             Server providers — STT: <b>{config.stt}</b> · LLM: <b>{config.llm}</b> · SMS: <b>{config.sms}</b>

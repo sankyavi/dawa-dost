@@ -82,7 +82,7 @@ export function DoseList() {
     <div className="space-y-8">
       {tick > 0 && (
         <div aria-hidden key={tick} className="pointer-events-none fixed inset-0 z-30 grid place-items-center">
-          <span className="tick-pop grid h-28 w-28 place-items-center rounded-full bg-accent text-6xl font-extrabold text-paper shadow-lg">✓</span>
+          <span className="tick-pop grid h-28 w-28 place-items-center rounded-full bg-ok text-6xl font-extrabold text-paper shadow-lg">✓</span>
         </div>
       )}
 
@@ -192,7 +192,7 @@ function NowPanel({ slot, lang, filled, onTake }: { slot: Row[]; lang: UiLang; f
       <button
         onClick={onTake}
         aria-label={`${slot.map((r) => label(r.m)).join(', ')} ${formatTime(first.time, 'en')}: mark taken`}
-        className={`mt-4 min-h-16 w-full rounded-xl text-xl font-extrabold ${filled ? 'bg-accent text-paper shadow-[0_4px_0_0_#0a4635] active:translate-y-0.5 active:shadow-[0_2px_0_0_#0a4635]' : 'border-2 border-accent bg-card text-accent-2'}`}
+        className={`mt-4 min-h-16 w-full rounded-xl text-xl font-extrabold ${filled ? 'bg-accent text-paper active:translate-y-0.5' : 'border-2 border-accent bg-card text-accent-2'}`}
       >
         <span aria-hidden>✓ </span>{takeLabel}
       </button>

@@ -56,7 +56,7 @@ export function PatientHome() {
         // G2: nothing verified yet. One big button, and the words to say what it is for.
         <div className="mt-8 rounded-2xl bg-paper-2 p-5">
           <p className="text-xl">{tr('emptyHome')}</p>
-          <button onClick={startHandoff} className="mt-4 min-h-20 w-full rounded-xl bg-accent text-2xl font-extrabold text-paper shadow-[0_6px_0_0_#0a4635] active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635]">
+          <button onClick={startHandoff} className="mt-4 min-h-20 w-full rounded-xl bg-accent text-2xl font-extrabold text-paper active:translate-y-1">
             {tr('newRx')}
           </button>
         </div>

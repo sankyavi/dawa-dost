@@ -39,7 +39,7 @@ export function Waveform({ active }: { active: boolean }) {
         levels = Array.from({ length: BARS }, (_, i) => 0.25 + 0.2 * Math.sin(t + i * 0.6))
       }
       const bw = w / BARS
-      g.fillStyle = '#0e5e47'
+      g.fillStyle = '#3d3bb8'
       levels.forEach((l, i) => {
         const bh = Math.max(4, l * h)
         g.beginPath()

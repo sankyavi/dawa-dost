@@ -113,7 +113,7 @@ export function MicButton({ quiet = false }: { quiet?: boolean }) {
           onPointerCancel={onUp}
           onKeyDown={onKey}
           onContextMenu={(e) => e.preventDefault()}
-          className={`no-callout relative grid h-24 w-24 place-items-center rounded-full transition disabled:opacity-60 ${listening ? 'bg-saffron text-paper shadow-[0_5px_0_0_#7c3a06]' : quiet ? 'border-[3px] border-accent bg-card text-accent' : 'bg-accent text-paper shadow-[0_5px_0_0_#0a4635] active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635]'}`}
+          className={`no-callout relative grid h-24 w-24 place-items-center rounded-full transition disabled:opacity-60 ${listening ? 'bg-saffron text-paper shadow-[0_5px_0_0_#7c3a06]' : quiet ? 'border-[3px] border-accent bg-card text-accent' : 'bg-accent text-paper active:translate-y-1'}`}
         >
           {busy ? (
             <span className="h-9 w-9 animate-spin rounded-full border-4 border-current border-t-transparent" aria-hidden />

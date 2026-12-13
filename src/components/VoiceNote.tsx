@@ -138,7 +138,7 @@ export function VoiceNote({ card, onApply }: { card: Medicine; onApply: (next: M
                   <label className="flex min-h-14 items-start gap-3 rounded-xl border-2 border-saffron bg-saffron-soft p-2">
                     <input
                       type="checkbox"
-                      className="mt-1 h-6 w-6 accent-[#0e5e47]"
+                      className="mt-1 h-6 w-6 accent-[#3d3bb8]"
                       checked={accepted.has(c.field)}
                       onChange={(e) => {
                         const next = new Set(accepted)

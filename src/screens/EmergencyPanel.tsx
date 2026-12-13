@@ -92,7 +92,7 @@ function SupportPanel() {
           <span className="block text-ink-2">Please talk to someone now.</span>
         </p>
 
-        <a ref={ref} href="tel:14416" className="grid min-h-28 place-items-center rounded-2xl bg-accent px-3 text-center text-paper shadow-[0_6px_0_0_#0a4635] active:translate-y-1">
+        <a ref={ref} href="tel:14416" className="grid min-h-28 place-items-center rounded-2xl bg-accent px-3 text-center text-paper active:translate-y-1">
           <span className="font-display text-4xl font-extrabold">📞 Tele-MANAS 14416</span>
           <span className="text-lg font-bold"><span lang="hi">मुफ़्त, दिन-रात बात करने के लिए</span> · Free, day and night</span>
         </a>

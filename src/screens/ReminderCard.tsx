@@ -58,7 +58,7 @@ export function ReminderCard() {
         <div className="border-t border-line bg-paper px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)]">
           <button
             onClick={() => { buzz(); reminderTaken() }}
-            className="min-h-16 w-full rounded-xl bg-accent text-xl font-extrabold text-paper shadow-[0_4px_0_0_#0a4635] active:translate-y-0.5 active:shadow-[0_2px_0_0_#0a4635]"
+            className="min-h-16 w-full rounded-xl bg-accent text-xl font-extrabold text-paper active:translate-y-0.5"
           >
             <span aria-hidden>✓ </span>{two ? tr('tookBoth') : tr('taken')}
           </button>
