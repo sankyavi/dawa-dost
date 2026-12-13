@@ -21,6 +21,7 @@ export function EmergencyPanel() {
     return () => clearInterval(t)
   }, [e?.askedAt, e?.answer])
   if (!e) return null
+  if (e.kind === 'self_harm') return <SupportPanel />
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="em-title" className="fixed inset-0 z-50 flex justify-center bg-danger text-white">
       <div className="flex w-full max-w-[480px] flex-col gap-4 overflow-y-auto p-5 [&>*]:shrink-0 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[max(env(safe-area-inset-bottom),1.25rem)]">
@@ -63,6 +64,55 @@ export function EmergencyPanel() {
         </div>
 
         <MicButton />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * G18: self-harm words. Calm, not alarm-red: Tele-MANAS (14416, free, 24 hours) first, 108 if in
+ * danger, and her family. Closes only when she taps Close.
+ */
+function SupportPanel() {
+  const caregiver = useApp((s) => s.patient.caregiver)
+  const alerted = useApp((s) => !!s.emergency?.alerted)
+  const ref = useRef<HTMLAnchorElement>(null)
+  useEffect(() => {
+    ref.current?.focus()
+  }, [])
+  return (
+    <div role="alertdialog" aria-modal="true" aria-labelledby="sp-title" className="fixed inset-0 z-50 flex justify-center bg-paper">
+      <div className="flex w-full max-w-[480px] flex-col gap-4 overflow-y-auto p-5 [&>*]:shrink-0 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+        <h1 id="sp-title" className="font-display text-4xl leading-tight font-extrabold text-accent-2">
+          <span lang="hi">आप अकेले नहीं हैं।</span>
+          <span className="block text-2xl font-bold text-ink">You're not alone.</span>
+        </h1>
+        <p className="text-xl">
+          <span lang="hi">अभी किसी से बात कीजिए।</span>
+          <span className="block text-ink-2">Please talk to someone now.</span>
+        </p>
+
+        <a ref={ref} href="tel:14416" className="grid min-h-28 place-items-center rounded-2xl bg-accent px-3 text-center text-paper shadow-[0_6px_0_0_#0a4635] active:translate-y-1">
+          <span className="font-display text-4xl font-extrabold">📞 Tele-MANAS 14416</span>
+          <span className="text-lg font-bold"><span lang="hi">मुफ़्त, दिन-रात बात करने के लिए</span> · Free, day and night</span>
+        </a>
+        <a href="tel:108" className="grid min-h-16 place-items-center rounded-2xl border-2 border-danger px-3 py-2 text-center text-danger-2">
+          <span className="text-2xl font-extrabold">📞 108</span>
+          <span className="text-lg font-bold"><span lang="hi">ख़तरा हो तो</span> · If you're in danger</span>
+        </a>
+        {caregiver.phone && (
+          <a href={`tel:${caregiver.phone}`} className="grid min-h-16 place-items-center rounded-2xl border-2 border-line bg-card text-xl font-bold">
+            📞 <span lang="hi">{caregiver.name} को कॉल करें</span> · Call {caregiver.name}
+          </a>
+        )}
+        {alerted && (
+          <p className="rounded-2xl bg-accent-soft p-4 text-lg" aria-live="polite">
+            ✓ <span lang="hi">{caregiver.name} को संदेश भेजा गया</span> · {caregiver.name} has been sent a message
+          </p>
+        )}
+        <button onClick={closeEmergency} className="mt-auto min-h-14 rounded-2xl border-2 border-line text-lg font-bold">
+          <span lang="hi">बंद करें</span> · Close
+        </button>
       </div>
     </div>
   )

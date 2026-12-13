@@ -287,6 +287,13 @@ export const R = {
       ? `${m.name} अभी वेरिफ़ाई नहीं हुई है। केमिस्ट से पूछिए।`
       : `${m.name} is not verified yet. Please ask your chemist.`
   },
+  /** G18: calm, short, and the two numbers. Never advice. */
+  selfHarmSupport(familyName: string, lang: T): string {
+    const told = familyName ? (lang === 'hi' ? ` ${familyName} को संदेश भेज दिया है।` : ` I've sent a message to ${familyName}.`) : ''
+    return lang === 'hi'
+      ? `आप अकेले नहीं हैं। अभी किसी से बात कीजिए: Tele-MANAS 14416 पर, मुफ़्त, दिन-रात। ख़तरा हो तो 108 पर कॉल कीजिए।${told}`
+      : `You're not alone. Please talk to someone now: Tele-MANAS on 14416, free, day and night. If you're in danger, call 108.${told}`
+  },
   emergencyQuestion(lang: T): string {
     return lang === 'hi' ? 'क्या आपको इमरजेंसी है? 108 पर कॉल करने के लिए लाल बटन दबाइए।' : 'Is this an emergency? Press the red button to call 108.'
   },

@@ -36,6 +36,8 @@ export interface ReminderState {
 }
 
 export interface EmergencyState {
+  /** self_harm: the support panel (G18). Missing on older saved state means medical. */
+  kind?: 'medical' | 'self_harm'
   transcript: string
   openedAt: number
   askedAt?: number

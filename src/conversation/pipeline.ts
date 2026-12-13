@@ -1,6 +1,6 @@
 // record → STT → [emergency check] → [unverified check] → interpret → state machine → reply
 import type { ConvState, DoseEvent, Interpretation, InterpretInput, Lang, Meal, Medicine } from '../../shared/types'
-import { detectEmergency } from './emergency'
+import { detectEmergency, mustRefer } from './emergency'
 import { chooseReplyLang, detectLanguage, type TemplateLang } from './lang'
 import { matchMedicines } from './mockInterpret'
 import { normalize } from './normalize'
@@ -53,6 +53,12 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
   if (detectEmergency(input.transcript).matched) {
     const lang = pickLang()
     return { ...step(input.state, { ...UNCLEAR, intent: 'emergency', language: ours.lang, languageConfidence: ours.confidence }, ctx(lang)), emergency: true, lang }
+  }
+
+  // 1b. Questions that always refer (her own reading, "does this make me dizzy?"), before any LLM.
+  if (mustRefer(input.transcript, input.medicines.map((m) => m.strength))) {
+    const lang = pickLang()
+    return { ...step(input.state, { ...UNCLEAR, intent: 'out_of_scope', language: ours.lang, languageConfidence: ours.confidence }, ctx(lang)), emergency: false, lang }
   }
 
   // 2. Unverified medicine mentioned by name/nickname (and no verified identity match) → refuse.

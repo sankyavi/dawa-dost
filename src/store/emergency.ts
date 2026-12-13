@@ -28,7 +28,8 @@ export function classifyEmergencyAnswer(text: string): 'yes' | 'no' | 'unclear' 
 export function openEmergency(transcript: string, lang: TemplateLang): void {
   clearTimeout(timer)
   const s = getApp()
-  s.set({ emergency: { transcript, openedAt: Date.now(), alerted: false }, reminder: undefined })
+  if (detectEmergency(transcript).kind === 'self_harm') return openSupport(transcript, lang)
+  s.set({ emergency: { kind: 'medical', transcript, openedAt: Date.now(), alerted: false }, reminder: undefined })
   const q = R.emergencyQuestion(lang)
   addTurn({ at: demoNow(), speaker: 'dawadost', text: q, lang })
   // Start the 10 s window when the question has finished playing (or immediately if TTS is unavailable).
@@ -43,7 +44,39 @@ export function openEmergency(transcript: string, lang: TemplateLang): void {
   })
 }
 
+/**
+ * G18: self-harm words. A calm support panel with Tele-MANAS 14416 and 108, and one text to the
+ * family straight away. No countdown, no yes/no: it stays until she closes it.
+ */
+function openSupport(transcript: string, lang: TemplateLang): void {
+  const s = getApp()
+  s.set({ emergency: { kind: 'self_harm', transcript, openedAt: Date.now(), alerted: false }, reminder: undefined })
+  const p = s.patient
+  const msg = R.selfHarmSupport(p.caregiver.name, lang)
+  addTurn({ at: demoNow(), speaker: 'dawadost', text: msg, lang })
+  void tts.speak(msg, lang)
+  void textFamilySupport()
+}
+
+async function textFamilySupport(): Promise<void> {
+  const e = getApp().emergency
+  if (!e || e.alerted) return
+  getApp().set({ emergency: { ...e, alerted: true } })
+  const p = getApp().patient
+  // Same as the red panel: the SMS provider falls back to the demo phone when none is saved.
+  // Not her words: only that she may need support, and what to do.
+  await sendSms(p.caregiver.phone, `DawaDost alert: ${p.name} may be in distress and need support. Please call now. Tele-MANAS helpline: 14416.`, `Caregiver (${p.caregiver.name})`)
+}
+
 export async function handleEmergencyReply(text: string): Promise<void> {
+  // The support panel isn't a question: anything said keeps it open (a new danger word still escalates).
+  if (getApp().emergency?.kind === 'self_harm') {
+    if (detectEmergency(text).kind === 'medical') {
+      getApp().set({ emergency: undefined })
+      openEmergency(text, getApp().conv.lang ?? 'hi')
+    }
+    return
+  }
   const answer = classifyEmergencyAnswer(text)
   if (answer === 'no') {
     closeEmergency()

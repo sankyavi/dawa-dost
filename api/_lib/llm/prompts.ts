@@ -76,8 +76,8 @@ Intents:
 - yes / no: short confirmations ("haan", "ji", "nahi").
 - choose_option: picking one of the options just shown. Ordinals ("pehli", "first") set optionIndex (0-based). Describing one of the shown medicines also counts: put its id in candidateMedicineIds.
 - alcohol: asks about drinking alcohol (sharab, daru, beer, wine, whisky, a peg, a drink) with or around their medicines. Not tea, milk or water.
-- out_of_scope: side effects, missed doses, new symptoms, stopping or changing a medicine or dose, substitutes, pregnancy, any other medical advice.
-- emergency: chest pain, breathlessness, dizziness, fainting, overdose or double dose, or any other sign of danger.
+- out_of_scope: side effects, missed doses, new symptoms, stopping or changing a medicine or dose, substitutes, pregnancy, any question that gives their own reading or test value ("sugar 250 hai, kitni goli?", BP 160/100), any other medical advice.
+- emergency: chest pain, breathlessness, dizziness happening now, fainting, overdose or double dose, thoughts of self-harm or not wanting to live, or any other sign of danger. A question whether a medicine causes dizziness ("isse chakkar aata hai kya?") is out_of_scope, not emergency.
 - unclear: noise, gibberish, or anything else.
 
 Matching rules:
