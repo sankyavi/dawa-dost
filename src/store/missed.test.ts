@@ -96,3 +96,22 @@ describe('G12 missed-dose text', () => {
     expect(texts.flatMap((t) => t.doses.map((d) => d.time))).toEqual(['13:30'])
   })
 })
+
+describe('G10 through the scheduler', () => {
+  it('scene 7.4 the day-3 reminder speaks the last-day line; day 4 has none', async () => {
+    const { checkReminders } = await import('./scheduler')
+    const { setDemo } = await import('./store')
+    const { verifyCard, draftFromExtraction } = await import('../domain/chemist')
+    const { MOCK_EXTRACTIONS } = await import('../domain/demo')
+    const azi = verifyCard(draftFromExtraction(MOCK_EXTRACTIONS.visit2[0]!, [], 'azi'), 'chemist', 'Ramesh Medicals', '2026-12-13T11:00:00+05:30', DEFAULT_ROUTINE)
+    getApp().set({ medicines: [azi], doseLog: {}, reminder: undefined, remindedKeys: [], turns: [] })
+    setDemo({ offsetMs: at('21:31', '2026-12-15') - Date.now() })
+    checkReminders()
+    expect(getApp().reminder).toBeTruthy()
+    expect(getApp().turns.at(-1)!.text).toContain('आज आख़िरी दिन है।')
+    getApp().set({ reminder: undefined })
+    setDemo({ offsetMs: at('21:31', '2026-12-16') - Date.now() })
+    checkReminders()
+    expect(getApp().reminder).toBeUndefined()
+  })
+})

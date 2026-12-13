@@ -4,11 +4,13 @@ import { MedPhoto } from '../components/MedPhoto'
 import { MedicineEditor } from '../components/MedicineEditor'
 import { VerifiedBadge } from '../components/StatusChip'
 import { formatTime, label, verifierText } from '../conversation/replyBuilder'
-import { formatShortDate } from '../domain/time'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { discardDraft, extractFromImage, updateDraft, verifyAndSave } from '../store/chemist'
 import { requestHandBack, touchChemist } from '../store/handoff'
 import { WARNING_LABEL } from '../domain/chemist'
+import { courseEnd, courseFinished } from '../domain/schedule'
+import { formatShortDate, istAt } from '../domain/time'
+import { useNow } from '../lib/useNow'
 import { useApp } from '../store/store'
 import type { Medicine } from '../../shared/types'
 import type { SampleRx } from '../domain/demo'
@@ -58,6 +60,7 @@ const FOOD_EN: Record<Medicine['food'], string> = { before: 'before food', after
 function PatientContext() {
   const p = useApp((s) => s.patient)
   const medicines = useApp((s) => s.medicines)
+  const now = useNow(60_000)
   const onRecord = medicines.filter((m) => m.status === 'verified')
   return (
     <section aria-label="Patient" className="mt-3 rounded-2xl border-2 border-line bg-card p-4">
@@ -76,6 +79,7 @@ function PatientContext() {
                 · {m.schedule.map((t) => formatTime(t, 'en')).join(', ')} · {m.food === 'before' && m.mealGapMin ? `empty stomach, ${m.mealGapMin} min before the meal` : FOOD_EN[m.food]}
                 {m.warnings?.map((w) => ` · ${WARNING_LABEL[w]}`)}
                 {m.separateFrom?.map((r) => ` · ${r.hours} h apart from ${r.name}`)}
+                {courseEnd(m) && m.durationDays! <= 14 && ` · ${m.durationDays} days, ${courseFinished(m, now) ? 'finished' : 'until'} ${formatShortDate(new Date(istAt(courseEnd(m)!, '12:00')).toISOString())}`}
               </span>
             </li>
           ))}

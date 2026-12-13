@@ -36,6 +36,8 @@ export interface Medicine {
   separateFrom?: { name: string; hours: number }[]
   /** The chemist's warnings. Whoever verified the card noted them. */
   warnings?: Warning[]
+  /** Day 1 of the course (IST "YYYY-MM-DD"): the day of the first dose after Verify (G10). */
+  startDate?: string
 }
 
 export type Warning = 'no_alcohol' | 'complete_course'
@@ -85,6 +87,8 @@ export interface DoseEvent {
   scheduledAt: number // epoch ms
   time: string // "08:30"
   slot: TimeOfDay // which of the medicine's slots this is, whatever its clock time
+  /** Day n of a course with a set length (G10). */
+  courseDay?: { day: number; of: number }
   status: DoseStatus
   confirmedAt?: number
   snoozedUntil?: number

@@ -271,6 +271,11 @@ export const R = {
     }
     return `${who} added ${ms.length} medicine${ms.length === 1 ? '' : 's'}: ${join(items, 'en')}. Reminders start ${when}.`
   },
+  courseOver(m: Medicine, lang: T): string {
+    return lang === 'hi'
+      ? `${label(m)} का कोर्स पूरा हो गया है। आगे के लिए अपने डॉक्टर या केमिस्ट से पूछिए।`
+      : `Your ${label(m)} course is finished. Please ask your doctor or chemist about anything further.`
+  },
   handBackNone(lang: T): string {
     return lang === 'hi' ? 'कोई नई दवा नहीं जोड़ी गई।' : 'No new medicine was added.'
   },
@@ -294,7 +299,8 @@ export const R = {
   snoozed(lang: T): string {
     return lang === 'hi' ? 'ठीक है, 15 मिनट बाद फिर याद दिलाया जाएगा।' : "Okay, I'll remind you again in 15 minutes."
   },
-  reminder(ms: Medicine[], lang: T): string {
+  /** `lastDay`: medicines whose course ends today ("आज आख़िरी दिन है।", J3). */
+  reminder(ms: Medicine[], lang: T, lastDay: Medicine[] = []): string {
     // Empty stomach: say so, then when the meal can be ("नाश्ता आधे घंटे बाद कीजिए।").
     const after: string[] = []
     const parts = ms.map((m) => {
@@ -310,6 +316,9 @@ export const R = {
         ? `${label(m)}, ${doseText(m.dose, 'hi')}${food ? `, ${food}` : ''}`
         : `${label(m)}, ${m.dose}${food ? `, ${food}` : ''}`
     })
+    if (lastDay.length === 1 && ms.length === 1) after.push(lang === 'hi' ? 'आज आख़िरी दिन है।' : 'Today is the last day.')
+    else if (lastDay.length)
+      after.push(lang === 'hi' ? `${join(lastDay.map(label), 'hi')} का आज आख़िरी दिन है।` : `Today is the last day of ${join(lastDay.map(label), 'en')}.`)
     const extra = after.length ? ` ${after.join(' ')}` : ''
     return lang === 'hi'
       ? `दवा का समय: ${parts.join('; ')}।${extra} ले ली हो तो "ले ली" बोलिए।`

@@ -1,4 +1,5 @@
 // idle → awaiting_confirmation → awaiting_choice → answered
+import { courseFinished } from '../domain/schedule'
 import type { ConvState, DoseEvent, Intent, Interpretation, Meal, Medicine, TimeOfDay } from '../../shared/types'
 import { hhmm } from '../domain/time'
 import type { TemplateLang } from './lang'
@@ -78,6 +79,9 @@ export function answer(intent: Intent, ids: string[], ctx: StepContext, timeOfDa
       }
     case 'dose_timing':
     default: {
+      // A finished course: say so and refer, rather than read out times that no longer apply.
+      if (ctx.now !== undefined && courseFinished(m, ctx.now))
+        return { state: idle(L), reply: reply('refer', R.courseOver(m, L), L, { medicineIds: [m.id], buttons: ['call_chemist'] }), effects: [] }
       const meal = mealToAskAbout(m, ctx)
       if (meal)
         return {

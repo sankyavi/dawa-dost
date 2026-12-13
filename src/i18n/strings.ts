@@ -98,6 +98,11 @@ const S = {
   warn_complete_course: { hi: 'पूरा कोर्स लेना है', en: 'Complete the course' },
   notedBy: { hi: '{who} ने लिखा', en: 'Noted by {who}' },
   takenLate: { hi: 'देर से ली, {time}', en: 'Taken late, {time}' },
+  // Course length (G10)
+  courseDay: { hi: 'दिन {day} / {of}', en: 'Day {day} of {of}' },
+  courseUntil: { hi: '{date} तक', en: 'Until {date}' },
+  courseFinished: { hi: 'कोर्स पूरा, {date}', en: 'Course finished {date}' },
+  ongoing: { hi: 'चालू दवा', en: 'Ongoing' },
   unverified: { hi: 'वेरिफ़ाइड नहीं', en: 'Unverified' },
 } satisfies Record<string, Record<UiLang, string>>
 

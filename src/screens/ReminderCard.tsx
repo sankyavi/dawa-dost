@@ -37,6 +37,14 @@ export function ReminderCard() {
               <div key={m.id}>
                 <MedPhoto med={m} className={`w-full rounded-xl ${two ? 'aspect-[4/3]' : 'aspect-[16/9]'}`} />
                 <p className="mt-2 line-clamp-2 text-xl leading-snug font-extrabold">{label(m)}</p>
+                {(() => {
+                  const c = doses.find((d) => d.medicineId === m.id)?.courseDay
+                  return c ? (
+                    <p className="mt-1 inline-block rounded-full bg-accent-soft px-3 py-0.5 text-lg font-bold text-accent-2 tabular-nums">
+                      {tr('courseDay', { day: c.day, of: c.of })}
+                    </p>
+                  ) : null
+                })()}
                 <p className="line-clamp-2 text-lg leading-snug text-ink-2">{m.dose}, “{m.nicknames[0] ?? m.purpose}”</p>
               </div>
             ))}

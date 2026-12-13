@@ -42,7 +42,8 @@ export function checkReminders(): void {
   })
   const meds = [...new Set(due.map((d) => d.medicineId))].map((id) => medicineById(id)!).filter(Boolean)
   const L = profileLang() // reminders always in the profile language
-  const text = R.reminder(meds, L)
+  const lastDay = meds.filter((m) => due.some((d) => d.medicineId === m.id && d.courseDay && d.courseDay.day === d.courseDay.of))
+  const text = R.reminder(meds, L, lastDay)
   addTurn({ at: now, speaker: 'dawadost', text, lang: L })
   void tts.speak(text, L)
 }

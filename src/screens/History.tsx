@@ -1,11 +1,14 @@
 import { useMemo } from 'react'
 import { MedPhoto } from '../components/MedPhoto'
 import { StatusChip, VerifiedBadge } from '../components/StatusChip'
-import { isLate } from '../domain/schedule'
+import { courseDay, courseEnd, courseFinished, isLate } from '../domain/schedule'
+import { istAt, istParts } from '../domain/time'
+import { useNow } from '../lib/useNow'
 import { useTodayDoses } from '../components/DoseList'
 import { formatTime, label, verifierText } from '../conversation/replyBuilder'
 import { formatShortDate, hhmm } from '../domain/time'
-import { t, useUiLang } from '../i18n/strings'
+import { t, useUiLang, type UiLang } from '../i18n/strings'
+import type { Medicine } from '../../shared/types'
 import { useApp } from '../store/store'
 
 export function History() {
@@ -15,6 +18,7 @@ export function History() {
   const ui = useUiLang()
   const tr = (k: Parameters<typeof t>[0]) => t(k, ui) // `t` is shadowed by the turn below
   const byId = useMemo(() => new Map(medicines.map((m) => [m.id, m])), [medicines])
+  const now = useNow(30_000)
   return (
     <div className="space-y-6 pt-4">
       <section>
@@ -27,6 +31,7 @@ export function History() {
                 <p className="line-clamp-2 text-xl font-bold">{label(m)}</p>
                 <p className="text-lg text-ink-2">{m.purpose}</p>
                 <p className="text-base text-ink-2">{m.appearance.tablet}, {m.appearance.strip}</p>
+                {m.status === 'verified' && <p className="text-base font-bold">{courseLabel(m, now, ui)}</p>}
                 {m.status === 'verified' && !!m.warnings?.length && (
                   <p className="mt-1 text-base font-bold">
                     ⚠ {m.warnings.map((w) => tr(`warn_${w}`)).join(' · ')} <span className="font-medium text-ink-2">· {t('notedBy', ui, { who: verifierText(m, ui) })}</span>
@@ -78,4 +83,15 @@ export function History() {
 
     </div>
   )
+}
+
+/** "दिन 2 / 3 · 15 Dec तक", "15 Dec तक", "कोर्स पूरा, 15 Dec" or "चालू दवा" (G10, J5, J6). */
+function courseLabel(m: Medicine, now: number, ui: UiLang): string {
+  const end = courseEnd(m)
+  if (!end) return t('ongoing', ui)
+  const date = formatShortDate(new Date(istAt(end, '12:00')).toISOString())
+  if (courseFinished(m, now)) return t('courseFinished', ui, { date })
+  const c = courseDay(m, istParts(now).date)
+  const until = t('courseUntil', ui, { date })
+  return c && m.durationDays! <= 14 ? `${t('courseDay', ui, { day: c.day, of: c.of })} · ${until}` : until
 }

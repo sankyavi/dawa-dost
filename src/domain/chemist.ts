@@ -1,6 +1,6 @@
 // Pure helpers for the chemist flow: extraction → draft cards, voice-note diffs, verification rules.
 import type { ExtractedMedicine, Medicine, ReviewableField, Routine, TimeOfDay, VerifierRole, Warning } from '../../shared/types'
-import { deriveSchedule } from './schedule'
+import { courseStart, deriveSchedule } from './schedule'
 
 export interface DraftCard extends Medicine {
   draftId: string
@@ -184,9 +184,13 @@ export function verifyCard(card: Medicine, role: VerifierRole, name: string, atI
   const { draftId: _d, linkedMedicineId: _l, ...rest } = card as DraftCard
   void _d
   void _l
+  const schedule = deriveSchedule(card, routine)
   return {
     ...rest,
-    schedule: deriveSchedule(card, routine),
+    schedule,
+    // An edit to a record keeps its course start (J7: 3 → 5 days moves the end, not the start).
+    // A new prescription is a new draft with no start, so its course begins again.
+    startDate: card.startDate ?? courseStart(schedule, Date.parse(atIso)),
     needsReview: [],
     status: 'verified',
     verifiedBy: { role, name: name.trim(), at: atIso },

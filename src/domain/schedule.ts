@@ -66,6 +66,9 @@ export function todayDoses(medicines: Medicine[], now: number, log: Record<strin
   for (const m of medicines) {
     if (m.status !== 'verified') continue
     const addedAt = Date.parse(m.verifiedBy?.at ?? '') // NaN (no limit) when unknown
+    // Outside a set course (before day 1 or after the last day): no doses (J1, J5).
+    const course = courseDay(m, date)
+    if (m.startDate && m.durationDays && !course) continue
     const slots = slotsOf(m)
     m.schedule.forEach((time, i) => {
       const key = doseKey(m.id, date, time)
@@ -79,6 +82,7 @@ export function todayDoses(medicines: Medicine[], now: number, log: Record<strin
         scheduledAt,
         time,
         slot: slots[i] ?? 'morning',
+        courseDay: course,
         status: doseStatus(scheduledAt, now, entry),
         confirmedAt: entry?.status === 'taken' ? entry.at : undefined,
         snoozedUntil: entry?.snoozedUntil,
@@ -86,6 +90,34 @@ export function todayDoses(medicines: Medicine[], now: number, log: Record<strin
     })
   }
   return events.sort((a, b) => a.scheduledAt - b.scheduledAt || a.medicineId.localeCompare(b.medicineId))
+}
+
+// ---------- Course length (G10) ----------
+const DAY_MS = 86_400_000
+export const addDays = (date: string, n: number): string => istParts(istAt(date, '12:00') + n * DAY_MS).date
+const daysBetween = (a: string, b: string): number => Math.round((istAt(b, '12:00') - istAt(a, '12:00')) / DAY_MS)
+
+/** Day 1 is the day of the first dose at or after `at`: verified at 11 pm after the night dose, the course starts tomorrow. */
+export function courseStart(schedule: string[], at: number): string {
+  const { date } = istParts(at)
+  return schedule.some((t) => istAt(date, t) >= at) ? date : addDays(date, 1)
+}
+
+/** Last day of the course, if it has a set length and a start. */
+export function courseEnd(m: Pick<Medicine, 'startDate' | 'durationDays'>): string | undefined {
+  return m.startDate && m.durationDays ? addDays(m.startDate, m.durationDays - 1) : undefined
+}
+
+/** Which day of its course a date is; undefined outside the course, or with no set length. */
+export function courseDay(m: Pick<Medicine, 'startDate' | 'durationDays'>, date: string): { day: number; of: number } | undefined {
+  if (!m.startDate || !m.durationDays) return undefined
+  const day = daysBetween(m.startDate, date) + 1
+  return day >= 1 && day <= m.durationDays ? { day, of: m.durationDays } : undefined
+}
+
+export function courseFinished(m: Pick<Medicine, 'startDate' | 'durationDays'>, now: number): boolean {
+  const end = courseEnd(m)
+  return !!end && istParts(now).date > end
 }
 
 /** Taken, but after it had turned "missed?" (G12). */
