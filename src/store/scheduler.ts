@@ -48,6 +48,19 @@ export function checkReminders(): void {
   void tts.speak(text, L)
 }
 
+/** The reminder's speaker button: say the same reminder again (nothing new is logged). */
+export function replayReminder(): void {
+  const s = getApp()
+  if (!s.reminder) return
+  const due = todayDoses(s.medicines, demoNow(), s.doseLog).filter((d) => s.reminder!.doseKeys.includes(d.key))
+  const meds = [...new Set(due.map((d) => d.medicineId))].map((id) => medicineById(id)!).filter(Boolean)
+  if (!meds.length) return
+  const L = profileLang()
+  const lastDay = meds.filter((m) => due.some((d) => d.medicineId === m.id && d.courseDay && d.courseDay.day === d.courseDay.of))
+  tts.stop()
+  void tts.speak(R.reminder(meds, L, lastDay), L)
+}
+
 /**
  * G12: an hour after a dose nobody confirmed, one text to the family (held to breakfast after
  * bedtime). Only "not confirmed": never anything the patient asked.

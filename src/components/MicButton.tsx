@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { startRecording, stopRecording } from '../audio/recorder'
 import { tts, useRealStt } from '../providers'
 import { handleAudio } from '../store/conversation'
@@ -16,7 +16,8 @@ type Mode = 'idle' | 'listening'
  */
 /** `quiet`: another button is this screen's one action, so the mic is outlined instead of filled. */
 /** `dock`: the Home bottom bar (design screen 1): the button raised in the middle, its state under it. */
-export function MicButton({ quiet = false, dock = false }: { quiet?: boolean; dock?: boolean }) {
+/** `pill`: the reminder's white "say it" pill with a small mic; the text is what to say. */
+export function MicButton({ quiet = false, dock = false, pill }: { quiet?: boolean; dock?: boolean; pill?: ReactNode }) {
   const busy = useApp((s) => s.busy)
   const transcribing = useApp((s) => s.transcribing)
   const sttError = useApp((s) => s.sttError)
@@ -112,12 +113,12 @@ export function MicButton({ quiet = false, dock = false }: { quiet?: boolean; do
       onPointerCancel={onUp}
       onKeyDown={onKey}
       onContextMenu={(e) => e.preventDefault()}
-      className={`no-callout relative grid place-items-center rounded-full transition disabled:opacity-60 ${dock ? 'h-[84px] w-[84px] shadow-[0_0_0_8px_var(--color-accent-soft),0_10px_24px_rgba(61,59,184,0.3)]' : 'h-24 w-24'} ${listening ? 'bg-accent-2 text-paper' : quiet ? 'border-[3px] border-accent bg-card text-accent' : 'bg-accent text-paper active:scale-95'}`}
+      className={`no-callout relative grid shrink-0 place-items-center rounded-full transition disabled:opacity-60 ${pill ? 'h-11 w-11' : dock ? 'h-[84px] w-[84px] shadow-[0_0_0_8px_var(--color-accent-soft),0_10px_24px_rgba(61,59,184,0.3)]' : 'h-24 w-24'} ${listening ? 'bg-accent-2 text-paper' : quiet ? 'border-[3px] border-accent bg-card text-accent' : 'bg-accent text-paper active:scale-95'}`}
     >
       {busy ? (
-        <span className="h-9 w-9 animate-spin rounded-full border-4 border-current border-t-transparent" aria-hidden />
+        <span className="h-6 w-6 animate-spin rounded-full border-4 border-current border-t-transparent" aria-hidden />
       ) : (
-        <svg viewBox="0 0 24 24" className={dock ? 'h-9 w-9' : 'h-12 w-12'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+        <svg viewBox="0 0 24 24" className={pill ? 'h-[22px] w-[22px]' : dock ? 'h-9 w-9' : 'h-12 w-12'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
           <rect x="9" y="3" width="6" height="11" rx="3" fill={listening ? 'currentColor' : 'none'} />
           <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
         </svg>
@@ -133,6 +134,20 @@ export function MicButton({ quiet = false, dock = false }: { quiet?: boolean; do
   ) : (
     sub && <p className="mt-1 text-lg text-ink-2">{sub}</p>
   )
+
+  if (pill)
+    return (
+      <div className="flex items-center gap-3 rounded-full bg-card py-2.5 pr-4 pl-2.5 text-ink">
+        <div className="relative shrink-0">
+          {ring}
+          {button}
+        </div>
+        <div className="min-w-0 flex-1" aria-live="polite">
+          <p className="text-lg leading-snug font-semibold">{busy || listening ? title : pill}</p>
+          {(listening || errorLine) && <div className="[&>div]:mt-0 [&>div]:h-6 [&>p]:mt-0 [&>p]:text-sm">{subLine}</div>}
+        </div>
+      </div>
+    )
 
   if (dock)
     return (

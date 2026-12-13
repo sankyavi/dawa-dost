@@ -62,7 +62,7 @@ export function answer(intent: Intent, ids: string[], ctx: StepContext, timeOfDa
     case 'simple_explanation':
       return {
         state: answered,
-        reply: reply('answer', R.doseLine(m, L), L, base),
+        reply: reply('answer', R.doseLine(m, L), L, { ...base, doseFacts: true }),
         effects: [{ type: 'simple_explanation', medicineId: m.id }],
       }
     case 'mark_taken':
@@ -86,10 +86,10 @@ export function answer(intent: Intent, ids: string[], ctx: StepContext, timeOfDa
       if (meal)
         return {
           state: { phase: 'awaiting_confirmation', pendingIntent: 'meal_done', meal, candidates: [m.id], failures: 0, focusMedicineId: m.id, lang: L },
-          reply: reply('answer', `${R.doseLine(m, L)} ${R.askMealDone(meal, L)}`, L, { ...base, yesNo: true }),
+          reply: reply('answer', `${R.doseLine(m, L)} ${R.askMealDone(meal, L)}`, L, { ...base, yesNo: true, doseFacts: true }),
           effects: [],
         }
-      return { state: answered, reply: reply('answer', R.doseLine(m, L), L, base), effects: [] }
+      return { state: answered, reply: reply('answer', R.doseLine(m, L), L, { ...base, doseFacts: true }), effects: [] }
     }
   }
 }

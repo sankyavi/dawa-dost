@@ -24,6 +24,9 @@ export interface Reply {
   yesNo?: boolean
   /** After repeated failures: show today's medicines as tappable photos + text input. */
   showFallback?: boolean
+  /** Display only: the reply is the dose line, so the screen shows how much / when / how tiles
+   *  for medicineIds[0], built from its verified record. */
+  doseFacts?: boolean
 }
 
 export type Effect =
