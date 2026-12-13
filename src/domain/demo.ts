@@ -1,5 +1,5 @@
 // Demo data for the team's demo script: the two sample prescriptions and the medicines they hold.
-import type { ExtractedMedicine, Medicine } from '../../shared/types'
+import type { ExtractedMedicine, Medicine, Patient, Routine } from '../../shared/types'
 import { draftFromExtraction, verifyCard } from './chemist'
 
 export type SampleRx = 'visit1' | 'visit2'
@@ -24,12 +24,40 @@ export const SAMPLE_LOOKS: Record<string, { photo: string; tablet: string; strip
   azithromycin: { photo: '/demo/meds/azithromycin.svg', tablet: 'white oval', strip: 'orange strip' },
 }
 
-/** Visit 1 as verified by chemist Ramesh, with sample photos: the "Load demo patient" medicines. */
+/** Visit 1 as verified by Ramesh Medicals, with sample photos: the "Load demo patient" medicines. */
 export function visit1Medicines(at = '2026-12-13T11:00:00+05:30'): Medicine[] {
   return MOCK_EXTRACTIONS.visit1.map((ex) => {
     const id = ex.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '')
     const look = SAMPLE_LOOKS[ex.name.toLowerCase()]!
     const card = { ...draftFromExtraction(ex, [], id), photo: look.photo, appearance: { tablet: look.tablet, strip: look.strip }, needsReview: [] }
-    return verifyCard(card, 'chemist', 'Ramesh', at)
+    return verifyCard(card, 'chemist', 'Ramesh Medicals', at)
   })
+}
+
+export const DEFAULT_ROUTINE: Routine = { breakfast: '07:00', lunch: '13:30', dinner: '20:30', sleep: '22:00' }
+
+/** A fresh install: nobody set up yet. */
+export function blankPatient(): Patient {
+  return {
+    id: 'p1',
+    name: '',
+    age: 0,
+    language: 'hi',
+    caregiver: { name: '', relation: 'son', phone: '' },
+    chemist: { name: '', phone: '' },
+    routine: { ...DEFAULT_ROUTINE },
+  }
+}
+
+/** The demo script's family (fictional). Phones come from DEMO_* env vars when set. */
+export function demoPatient(): Patient {
+  return {
+    id: 'p1',
+    name: 'Kamla Devi',
+    age: 68,
+    language: 'hi',
+    caregiver: { name: 'Rahul', relation: 'son', phone: '' },
+    chemist: { name: 'Ramesh Medicals', phone: '' },
+    routine: { ...DEFAULT_ROUTINE },
+  }
 }

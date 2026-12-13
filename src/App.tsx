@@ -5,6 +5,9 @@ import { PatientHome } from './screens/PatientHome'
 import { EmergencyPanel } from './screens/EmergencyPanel'
 import { ReminderCard } from './screens/ReminderCard'
 import { StartGate } from './components/StartGate'
+import { Handoff } from './screens/Handoff'
+import { Setup } from './screens/Setup'
+import { requestHandBack } from './store/handoff'
 import { formatClock } from './conversation/replyBuilder'
 import { useT, useUiLang } from './i18n/strings'
 import { go } from './lib/route'
@@ -20,8 +23,9 @@ export function App() {
   const demoOpen = useApp((s) => s.demoOpen)
   const lang = useApp((s) => s.patient.language)
   const textScale = useApp((s) => s.textScale)
+  const needsSetup = useApp((s) => !s.setupDone || !!s.editingSetup)
   // Full-screen overlays (emergency, reminder) are modal: the app behind them can't be reached by keyboard or screen reader.
-  const overlay = useApp((s) => !!s.emergency || !!s.reminder)
+  const overlay = useApp((s) => !!s.emergency || !!s.reminder || !!s.handoff || !!s.exitAsk)
   // The patient's language on the root, so Indic line height and fonts apply (U5).
   useEffect(() => {
     document.documentElement.lang = role === 'chemist' ? 'en' : lang
@@ -30,6 +34,18 @@ export function App() {
     document.documentElement.style.fontSize = ['100%', '112.5%', '125%'][textScale]!
   }, [textScale])
   if (!hydrated) return <div className="p-8 text-center text-ink-2">Loading…</div>
+  // G1: the family sets the phone up first (or reopens setup from the "i" panel).
+  if (needsSetup && role === 'patient')
+    return (
+      <div className="mx-auto min-h-dvh max-w-[480px] px-4">
+        <Setup />
+        {demoOpen ? (
+          <Suspense fallback={null}>
+            <DemoControls />
+          </Suspense>
+        ) : null}
+      </div>
+    )
   return (
     <div className={`mx-auto flex min-h-dvh flex-col ${role === 'chemist' ? 'max-w-5xl' : 'max-w-[480px]'}`}>
       <Header inert={overlay} />
@@ -42,6 +58,7 @@ export function App() {
         )}</main>
       <ReminderCard />
       <EmergencyPanel />
+      <Handoff />
       <StartGate />
       {demoOpen ? (
         <Suspense fallback={null}>
@@ -81,7 +98,7 @@ function Header({ inert }: { inert: boolean }) {
   // Tapping the logo/name always goes to the patient's Home screen (from Chemist, History, anywhere).
   // Five quick taps still open the Demo controls.
   const onLogo = () => {
-    go('patient', 'home')
+    go('patient', 'home') // does nothing in chemist mode: leaving goes through the hand-back screen
     const t = Date.now()
     taps.current = [...taps.current.filter((x) => t - x < 2000), t]
     if (taps.current.length >= 5) {
@@ -102,7 +119,12 @@ function Header({ inert }: { inert: boolean }) {
         </button>
         <div className="flex items-center gap-2">
           {role === 'chemist' ? (
-            <span className="rounded-full bg-accent-soft px-3 py-1 text-base font-bold text-accent-2">Chemist</span>
+            <>
+              <span className="rounded-full bg-accent-soft px-3 py-1 text-base font-bold text-accent-2">Chemist mode</span>
+              <button onClick={requestHandBack} className="min-h-12 rounded-xl border-2 border-line px-4 text-base font-bold">
+                Exit
+              </button>
+            </>
           ) : (
             <>
               <button onClick={switchLang} aria-label={tr('switchLangLabel')} lang={ui === 'hi' ? 'en' : 'hi'} className="min-h-12 rounded-xl border-2 border-line px-3 text-base font-bold">

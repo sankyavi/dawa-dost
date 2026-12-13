@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
-import { Chevron } from '../components/DoseList'
 import { MedPhoto } from '../components/MedPhoto'
 import { StatusChip, VerifiedBadge } from '../components/StatusChip'
 import { useTodayDoses } from '../components/DoseList'
 import { formatTime, label, verifierText } from '../conversation/replyBuilder'
 import { formatShortDate, hhmm } from '../domain/time'
 import { t, useUiLang } from '../i18n/strings'
-import { go } from '../lib/route'
 import { useApp } from '../store/store'
 
 export function History() {
@@ -71,11 +69,6 @@ export function History() {
         </ul>
       </section>
 
-      <p className="border-t border-line pt-4 text-center">
-        <button onClick={() => go('chemist')} className="min-h-12 text-base font-bold text-ink-2 underline underline-offset-4">
-          {t('forChemists', ui)} <Chevron className="inline align-[-3px]" />
-        </button>
-      </p>
     </div>
   )
 }

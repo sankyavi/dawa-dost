@@ -2,7 +2,8 @@ import { DEMO_SCRIPT, FOLLOW_UPS, SCRIPTED_UTTERANCES } from '../conversation/ut
 import { formatClock } from '../conversation/replyBuilder'
 import { go } from '../lib/route'
 import { useNow } from '../lib/useNow'
-import { jumpDemoTo, resetDemoData, setDemo, shiftDemo, useApp } from '../store/store'
+import { jumpDemoTo, loadDemoPatient, resetDemoData, setDemo, shiftDemo, useApp } from '../store/store'
+import { finishHandBack, startChemistSession } from '../store/handoff'
 import { triggerNextReminder } from '../store/scheduler'
 
 export function DemoControls() {
@@ -31,8 +32,8 @@ export function DemoControls() {
         </div>
 
         <div className="mb-4 grid grid-cols-2 gap-2">
-          <button onClick={() => { close(); go('patient') }} className="min-h-14 rounded-xl border-2 border-accent font-bold text-accent">Patient screen</button>
-          <button onClick={() => { close(); go('chemist') }} className="min-h-14 rounded-xl bg-accent font-bold text-paper">Chemist screen</button>
+          <button onClick={() => { close(); if (useApp.getState().chemistSession) void finishHandBack(); else go('patient') }} className="min-h-14 rounded-xl border-2 border-accent font-bold text-accent">Patient screen</button>
+          <button onClick={() => { close(); if (!useApp.getState().chemistSession) startChemistSession() }} className="min-h-14 rounded-xl bg-accent font-bold text-paper">Chemist screen</button>
         </div>
 
         <section className="rounded-2xl bg-paper p-4">
@@ -125,6 +126,12 @@ export function DemoControls() {
           )}
         </section>
 
+        <button
+          onClick={() => { loadDemoPatient(); close() }}
+          className="mt-4 min-h-14 w-full rounded-xl border-2 border-accent font-bold text-accent"
+        >
+          Load demo patient (visit 1 verified)
+        </button>
         <button
           onClick={() => { resetDemoData(); close() }}
           className="mt-4 min-h-14 w-full rounded-xl border-2 border-danger font-bold text-danger"

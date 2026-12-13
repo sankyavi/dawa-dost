@@ -40,10 +40,13 @@ export function todayDoses(medicines: Medicine[], now: number, log: Record<strin
   const events: DoseEvent[] = []
   for (const m of medicines) {
     if (m.status !== 'verified') continue
+    const addedAt = Date.parse(m.verifiedBy?.at ?? '') // NaN (no limit) when unknown
     for (const time of m.schedule) {
       const key = doseKey(m.id, date, time)
       const scheduledAt = istAt(date, time)
       const entry = log[key]
+      // A medicine added at 1 pm has no missed 8:30 dose that day (unless one was already logged).
+      if (!entry && scheduledAt < addedAt) continue
       events.push({
         key,
         medicineId: m.id,

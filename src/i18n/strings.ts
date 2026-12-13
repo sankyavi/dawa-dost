@@ -82,6 +82,17 @@ const S = {
   you: { hi: 'आप', en: 'You' },
   forChemists: { hi: 'केमिस्ट के लिए', en: 'For chemists' },
   verified: { hi: 'वेरिफ़ाइड', en: 'Verified' },
+  // New prescription and hand-off (G2, G3)
+  newRx: { hi: 'नई पर्ची जोड़ें', en: 'Add new prescription' },
+  emptyHome: {
+    hi: 'अभी कोई दवा नहीं जुड़ी है। नई पर्ची मिले तो यह बटन दबाकर फ़ोन केमिस्ट को दीजिए।',
+    en: 'No medicines added yet. When you get a new prescription, press this button and hand the phone to your chemist.',
+  },
+  giveTitle: { hi: 'फ़ोन केमिस्ट को दीजिए', en: 'Please hand the phone to your chemist' },
+  giveHint: { hi: 'केमिस्ट आपकी नई पर्ची की दवाइयाँ जोड़कर जाँचेंगे।', en: 'Your chemist will add and check the medicines from your new prescription.' },
+  backTitle: { hi: 'फ़ोन वापस {name} जी को दीजिए', en: 'Please hand the phone back to {name}' },
+  ok: { hi: 'ठीक है', en: 'OK' },
+  editSetup: { hi: 'परिवार की जानकारी बदलें', en: 'Edit family setup' },
   unverified: { hi: 'वेरिफ़ाइड नहीं', en: 'Unverified' },
 } satisfies Record<string, Record<UiLang, string>>
 

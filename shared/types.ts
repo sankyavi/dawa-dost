@@ -41,6 +41,14 @@ export interface Contact {
   phone: string
 }
 
+/** The patient's day, set by the family: "HH:MM" in IST. Meal-linked reminder times come from it. */
+export interface Routine {
+  breakfast: string
+  lunch: string
+  dinner: string
+  sleep: string
+}
+
 export interface Patient {
   id: string
   name: string
@@ -48,6 +56,8 @@ export interface Patient {
   language: Lang
   caregiver: Contact & { relation: string }
   chemist: Contact
+  /** Missing on data saved before family setup existed. */
+  routine?: Routine
 }
 
 export type DoseStatus = 'upcoming' | 'due' | 'taken' | 'snoozed' | 'unconfirmed' | 'finished'

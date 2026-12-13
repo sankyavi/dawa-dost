@@ -223,6 +223,26 @@ export const R = {
   askMealDone(meal: Meal, lang: T): string {
     return lang === 'hi' ? `${MEAL[meal].hi} हो गया?` : `Have you had ${MEAL[meal].en}?`
   },
+  // ---------- Chemist hand-off (G3, G13) ----------
+  giveToChemist(lang: T): string {
+    return lang === 'hi' ? 'फ़ोन केमिस्ट को दीजिए।' : 'Please hand the phone to your chemist.'
+  },
+  /** What the chemist verified in this session, read back to the patient. `when` from startsWhen(). */
+  handBack(ms: Medicine[], when: string, lang: T): string {
+    const who = verifierText(ms[0]!, lang) || (lang === 'hi' ? 'केमिस्ट' : 'Your chemist')
+    const items = ms.map((m) => {
+      const short = m.durationDays && m.durationDays <= 14
+      return short ? (lang === 'hi' ? `${label(m)}, ${m.durationDays} दिन के लिए` : `${label(m)} for ${m.durationDays} days`) : label(m)
+    })
+    if (lang === 'hi') {
+      const head = ms.length === 1 ? `${who} ने 1 दवा जोड़ी है` : `${who} ने ${ms.length} दवाइयाँ जोड़ी हैं`
+      return `${head}: ${join(items, 'hi')}। ${when} से याद दिलाया जाएगा।`
+    }
+    return `${who} added ${ms.length} medicine${ms.length === 1 ? '' : 's'}: ${join(items, 'en')}. Reminders start ${when}.`
+  },
+  handBackNone(lang: T): string {
+    return lang === 'hi' ? 'कोई नई दवा नहीं जोड़ी गई।' : 'No new medicine was added.'
+  },
   refer(lang: T): string {
     return lang === 'hi' ? 'यह अपने डॉक्टर या केमिस्ट से पूछिए।' : 'Please ask your doctor or chemist about this.'
   },
@@ -304,4 +324,14 @@ export function mockSimpleExplanation(m: Medicine, lang: T): string {
   return lang === 'hi'
     ? `${m.name} ${purposeText(m, 'hi')} को काबू में रखने में मदद करती है। जैसे केमिस्ट ने बताया, वैसे ही लीजिए।`
     : `${m.name} helps keep your ${purposeText(m, 'en')} under control. Take it exactly as your chemist explained.`
+}
+
+/** "कल सुबह 8:30" / "tomorrow at 8:30 am": when the first reminder for these medicines will come. */
+export function startsWhen(ms: Medicine[], now: number, lang: T): string {
+  const today = hhmm(now)
+  const times = [...new Set(ms.flatMap((m) => m.schedule))].sort()
+  const later = times.find((t) => t > today)
+  const t = later ?? times[0] ?? '08:30'
+  const day = later ? (lang === 'hi' ? 'आज' : 'today') : lang === 'hi' ? 'कल' : 'tomorrow'
+  return lang === 'hi' ? `${day} ${formatTime(t, 'hi')}` : `${day} at ${formatTime(t, 'en')}`
 }

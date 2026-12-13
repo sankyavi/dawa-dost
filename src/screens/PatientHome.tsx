@@ -5,11 +5,13 @@ import { HeardLine, ReplyBubble } from '../components/ReplyBubble'
 import { TypeBox } from '../components/TypeBox'
 import { DISCLAIMER, useT } from '../i18n/strings'
 import { go } from '../lib/route'
+import { startHandoff } from '../store/handoff'
 import { useApp, type TextScale } from '../store/store'
 
 export function PatientHome() {
   const name = useApp((s) => s.patient.name)
   const showFallback = useApp((s) => !!s.lastReply?.showFallback)
+  const empty = useApp((s) => !s.medicines.some((m) => m.status === 'verified'))
   const tr = useT()
   const primary = usePrimary()
   const [about, setAbout] = useState(false)
@@ -50,14 +52,31 @@ export function PatientHome() {
         <ReplyBubble />
       </div>
 
-      <div className="mt-8">
-        <DoseList />
-      </div>
+      {empty ? (
+        // G2: nothing verified yet. One big button, and the words to say what it is for.
+        <div className="mt-8 rounded-2xl bg-paper-2 p-5">
+          <p className="text-xl">{tr('emptyHome')}</p>
+          <button onClick={startHandoff} className="mt-4 min-h-20 w-full rounded-xl bg-accent text-2xl font-extrabold text-paper shadow-[0_6px_0_0_#0a4635] active:translate-y-1 active:shadow-[0_2px_0_0_#0a4635]">
+            {tr('newRx')}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-8">
+          <DoseList />
+          <button onClick={startHandoff} className="mt-6 min-h-14 w-full rounded-xl border-2 border-accent text-lg font-bold text-accent-2">
+            {tr('newRx')}
+          </button>
+        </div>
+      )}
 
       <div className="mt-8 mb-2 flex items-center justify-between gap-2">
-        <button onClick={() => go('patient', 'history')} className="min-h-12 text-lg font-bold text-accent-2">
-          {tr('allMeds')} <Chevron className="inline align-[-3px]" />
-        </button>
+        {empty ? (
+          <span />
+        ) : (
+          <button onClick={() => go('patient', 'history')} className="min-h-12 text-lg font-bold text-accent-2">
+            {tr('allMeds')} <Chevron className="inline align-[-3px]" />
+          </button>
+        )}
         <button onClick={() => setAbout((v) => !v)} aria-expanded={about} aria-label={tr('settings')} className="grid h-12 w-12 place-items-center rounded-full border-2 border-line text-xl font-extrabold text-ink-2">
           i
         </button>
@@ -78,6 +97,9 @@ export function PatientHome() {
               </button>
             ))}
           </div>
+          <button onClick={() => set({ editingSetup: true })} className="mt-4 min-h-14 w-full rounded-xl border-2 border-line font-bold">
+            {tr('editSetup')}
+          </button>
           <p className="mt-4 text-base text-ink-2">
             <span lang="hi" className="block">{DISCLAIMER.hi}</span>
             <span lang="en" className="mt-1 block">{DISCLAIMER.en}</span>
@@ -87,7 +109,7 @@ export function PatientHome() {
 
       {/* Primary action, docked at the bottom */}
       <div ref={dockRef} className="sticky bottom-0 z-10 -mx-4 mt-2 border-t border-line bg-paper/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.5rem)] backdrop-blur">
-        <MicButton quiet={primary !== 'mic'} />
+        <MicButton quiet={empty || primary !== 'mic'} />
         <div className="mt-1">
           <TypeBox autoOpen={showFallback} />
         </div>

@@ -36,8 +36,13 @@ export function discardDraft(draftId: string): void {
 export function verifyAndSave(card: Medicine, role: VerifierRole, name: string): Medicine {
   const med = verifyCard(card, role, name, istIso(demoNow()))
   const s = getApp()
+  const session = s.chemistSession
   s.set({
     medicines: upsertMedicine(s.medicines, med),
+    // Remembered for the hand-back summary (G13).
+    chemistSession: session ? { ...session, verifiedIds: [...session.verifiedIds, med.id], lastActive: demoNow() } : undefined,
+    // Setup may leave the chemist blank (A3): the first chemist to verify fills it in.
+    patient: role === 'chemist' && !s.patient.chemist.name ? { ...s.patient, chemist: { ...s.patient.chemist, name: med.verifiedBy!.name } } : s.patient,
     drafts: s.drafts.filter((d) => d.draftId !== (card as DraftCard).draftId),
     // A changed record invalidates any half-finished patient conversation.
     conv: INITIAL_CONV,

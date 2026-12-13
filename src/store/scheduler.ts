@@ -7,6 +7,7 @@ import { SNOOZE_MS, todayDoses } from '../domain/schedule'
 import { istAt, istParts } from '../domain/time'
 import { tts } from '../providers'
 import { requestRefill } from './conversation'
+import { checkChemistIdle } from './handoff'
 import { addTurn, demoNow, getApp, medicineById, setDemo } from './store'
 
 const TAKEN = ['le li', 'le liya', 'kha li', 'kha liya', 'ले ली', 'ले लिया', 'खा ली', 'खा लिया', 'taken', 'took', 'took it', 'done', 'haan', 'han', 'हाँ', 'हां', 'yes', 'ho gaya', 'ho gayi', 'ji']
@@ -18,7 +19,8 @@ const remindKey = (key: string, snoozedUntil?: number) => (snoozedUntil ? `${key
 
 export function checkReminders(): void {
   const s = getApp()
-  if (!s.started || s.emergency) return
+  // Held while the phone is with the chemist (B8); shown after hand-back.
+  if (!s.started || s.emergency || s.chemistSession || s.handoff) return
   const now = demoNow()
   const doses = todayDoses(s.medicines, now, s.doseLog)
 
@@ -46,7 +48,10 @@ export function checkReminders(): void {
 let interval: ReturnType<typeof setInterval> | undefined
 export function startScheduler(): void {
   clearInterval(interval)
-  interval = setInterval(checkReminders, 1500)
+  interval = setInterval(() => {
+    checkChemistIdle()
+    checkReminders()
+  }, 1500)
   checkReminders()
 }
 

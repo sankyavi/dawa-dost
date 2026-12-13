@@ -20,8 +20,9 @@ export async function loadConfig(): Promise<void> {
       config,
       patient: {
         ...s.patient,
-        caregiver: { ...s.patient.caregiver, phone: config.caregiverPhone ?? s.patient.caregiver.phone },
-        chemist: { ...s.patient.chemist, phone: config.chemistPhone ?? s.patient.chemist.phone },
+        // A number typed in family setup wins; the server's demo numbers only fill blanks.
+        caregiver: { ...s.patient.caregiver, phone: s.patient.caregiver.phone || config.caregiverPhone || '' },
+        chemist: { ...s.patient.chemist, phone: s.patient.chemist.phone || config.chemistPhone || '' },
       },
       // Real voice whenever the server has an engine; ?mock forces the demo picker (for recording videos).
       demo: { ...s.demo, mockStt: config.stt === 'mock' || new URLSearchParams(location.search).has('mock') },

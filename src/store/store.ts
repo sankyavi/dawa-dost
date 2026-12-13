@@ -13,8 +13,8 @@ import type {
 import type { Reply } from '../conversation/types'
 import type { SttErrorKind } from '../providers/stt/errors'
 import type { DraftCard } from '../domain/chemist'
-import { SEED_PATIENT, seedMedicines } from '../domain/seed'
-import { istAt, istParts } from '../domain/time'
+import { blankPatient, demoPatient, visit1Medicines } from '../domain/demo'
+import { istAt, istIso, istParts } from '../domain/time'
 
 export type Role = 'patient' | 'chemist'
 export type PatientTab = 'home' | 'history'
@@ -43,6 +43,8 @@ export interface EmergencyState {
 }
 
 interface Persisted {
+  /** Family setup finished (G1). Until then the app shows the setup screen. */
+  setupDone: boolean
   patient: Patient
   medicines: Medicine[]
   drafts: Draft[]
@@ -78,15 +80,30 @@ export interface AppState extends Persisted {
   explanation?: { medicineId: string; text: string }
   reminder?: ReminderState
   emergency?: EmergencyState
+  /** Chemist mode on the patient's phone (G3). Not saved: a reload always lands on the patient's home. */
+  chemistSession?: ChemistSession
+  /** Hand-over screens: to the chemist, "cards still unverified", back to the patient. */
+  handoff?: 'give' | 'unverified' | 'back'
+  /** Browser Back pressed in chemist mode: ask before leaving. */
+  exitAsk?: boolean
+  /** The family reopened setup from the "i" panel (A8). */
+  editingSetup?: boolean
   set: (p: Partial<AppState>) => void
+}
+
+export interface ChemistSession {
+  startedAt: number // demo clock
+  lastActive: number // demo clock; idle 5 min ends the session
+  verifiedIds: string[] // medicines verified in this session, for the hand-back summary
 }
 
 export const INITIAL_CONV: ConvState = { phase: 'idle', candidates: [], failures: 0 }
 
 function freshPersisted(): Persisted {
   return {
-    patient: structuredClone(SEED_PATIENT),
-    medicines: seedMedicines(),
+    setupDone: false,
+    patient: blankPatient(),
+    medicines: [],
     drafts: [],
     doseLog: {},
     meals: {},
@@ -144,8 +161,8 @@ export function setDemo(p: Partial<DemoSettings>): void {
 
 // ---------- Persistence (IndexedDB) ----------
 const KEY = 'dawadost:v1'
-const PERSISTED_KEYS: (keyof Persisted)[] = [
-  'patient', 'medicines', 'drafts', 'doseLog', 'meals', 'turns', 'sms', 'demo', 'disclaimerSpoken', 'remindedKeys', 'textScale',
+export const PERSISTED_KEYS: (keyof Persisted)[] = [
+  'setupDone', 'patient', 'medicines', 'drafts', 'doseLog', 'meals', 'turns', 'sms', 'demo', 'disclaimerSpoken', 'remindedKeys', 'textScale',
 ]
 
 export async function hydrate(): Promise<void> {
@@ -167,20 +184,51 @@ export async function hydrate(): Promise<void> {
   })
 }
 
+const CLEARED = {
+  conv: INITIAL_CONV,
+  lastReply: undefined,
+  lastTranscript: undefined,
+  explanation: undefined,
+  reminder: undefined,
+  emergency: undefined,
+  chemistSession: undefined,
+  handoff: undefined,
+  exitAsk: undefined,
+  editingSetup: undefined,
+  role: 'patient' as const,
+  patientTab: 'home' as const,
+  started: false, // the Start screen again, so the disclaimer is heard once more
+}
+
+/** Back to a fresh install: the family setup screen. */
 export function resetDemoData(): void {
-  const keepPhones = getApp().config
   const fresh = freshPersisted()
-  fresh.patient.caregiver.phone = keepPhones.caregiverPhone ?? ''
-  fresh.patient.chemist.phone = keepPhones.chemistPhone ?? ''
   getApp().set({
     ...fresh,
+    ...CLEARED,
     demo: { ...fresh.demo, mockStt: getApp().demo.mockStt, forceMockLlm: getApp().demo.forceMockLlm },
-    conv: INITIAL_CONV,
-    lastReply: undefined,
-    lastTranscript: undefined,
-    explanation: undefined,
-    reminder: undefined,
-    emergency: undefined,
+  })
+}
+
+/** The family finished the setup form. */
+export function completeSetup(patient: Patient): void {
+  getApp().set({ patient, setupDone: true, ...CLEARED, started: getApp().started })
+}
+
+/** Skip setup and the chemist scene: Kamla Devi with visit 1 already verified by Ramesh. */
+export function loadDemoPatient(): void {
+  const { config, demo } = getApp()
+  const fresh = freshPersisted()
+  const patient = demoPatient()
+  patient.caregiver.phone = config.caregiverPhone ?? ''
+  patient.chemist.phone = config.chemistPhone ?? ''
+  getApp().set({
+    ...fresh,
+    ...CLEARED,
+    setupDone: true,
+    patient,
+    medicines: visit1Medicines(istIso(Date.now() - 86_400_000)), // the demo clock is reset to now; verified yesterday: today's doses all count
+    demo: { ...fresh.demo, mockStt: demo.mockStt, forceMockLlm: demo.forceMockLlm },
   })
 }
 

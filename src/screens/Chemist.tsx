@@ -3,10 +3,11 @@ import { SubTabs } from '../components/SubTabs'
 import { MedPhoto } from '../components/MedPhoto'
 import { MedicineEditor } from '../components/MedicineEditor'
 import { VerifiedBadge } from '../components/StatusChip'
-import { label, verifierText } from '../conversation/replyBuilder'
+import { formatTime, label, verifierText } from '../conversation/replyBuilder'
 import { formatShortDate } from '../domain/time'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { discardDraft, extractFromImage, updateDraft, verifyAndSave } from '../store/chemist'
+import { requestHandBack, touchChemist } from '../store/handoff'
 import { useApp } from '../store/store'
 import type { Medicine } from '../../shared/types'
 import type { SampleRx } from '../domain/demo'
@@ -20,7 +21,8 @@ export function Chemist() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   return (
-    <div className="pb-10">
+    <div className="pb-10" onPointerDown={touchChemist} onKeyDown={touchChemist}>
+      <PatientContext />
       <SubTabs
         value={tab}
         onChange={(v) => set({ chemistTab: v })}
@@ -35,7 +37,45 @@ export function Chemist() {
         </p>
       )}
       {tab === 'upload' ? <Upload onVerified={onVerified} /> : <Records onVerified={onVerified} />}
+      {/* Not fixed: each card's Verify bar is sticky at the bottom. Exit in the header is always there. */}
+      <div className="mt-8 border-t border-line pt-4">
+        <button onClick={requestHandBack} className="min-h-16 w-full rounded-xl bg-accent text-xl font-extrabold text-paper md:ml-auto md:block md:w-80">
+          Done: hand back
+        </button>
+      </div>
     </div>
+  )
+}
+
+const LANG_NAME: Record<string, string> = { hi: 'Hindi', en: 'English', kn: 'Kannada', ta: 'Tamil', te: 'Telugu' }
+const FOOD_EN: Record<Medicine['food'], string> = { before: 'before food', after: 'after food', with: 'with food', any: 'food: any' }
+
+/**
+ * What the chemist may see (G4): her name, age, language and the medicines on record.
+ * Never her family's contact, her conversations, the SMS log or whether she took her doses.
+ */
+function PatientContext() {
+  const p = useApp((s) => s.patient)
+  const medicines = useApp((s) => s.medicines)
+  const onRecord = medicines.filter((m) => m.status === 'verified')
+  return (
+    <section aria-label="Patient" className="mt-3 rounded-2xl border-2 border-line bg-card p-4">
+      <p className="text-2xl font-extrabold">
+        {p.name}{p.age ? `, ${p.age}` : ''} <span className="text-lg font-bold text-ink-2">· speaks {LANG_NAME[p.language] ?? p.language}</span>
+      </p>
+      <h2 className="mt-3 text-base font-bold text-ink-2">On record</h2>
+      {onRecord.length === 0 ? (
+        <p className="text-lg">No medicines yet.</p>
+      ) : (
+        <ul className="mt-1 grid gap-1 md:grid-cols-2">
+          {onRecord.map((m) => (
+            <li key={m.id} className="text-lg">
+              <b>{label(m)}</b> <span className="text-ink-2">· {m.schedule.map((t) => formatTime(t, 'en')).join(', ')} · {FOOD_EN[m.food]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
