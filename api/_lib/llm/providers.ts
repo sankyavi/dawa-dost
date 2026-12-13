@@ -18,12 +18,15 @@ export class RefusalError extends Error {}
 export type Provider = 'anthropic' | 'openai' | 'gemini'
 export type StructuredFn = <T>(req: StructuredRequest<T>) => Promise<T>
 
+/** Server-side limits, kept under the browser's own (12 s for interpret, 45 s for extract). */
+const timeoutMs = (mode: StructuredRequest<unknown>['mode']) => (mode === 'fast' ? 10_000 : 40_000)
+
 // ---------- Anthropic (primary) ----------
 let anthropic: Anthropic | undefined
 const anthropicModel = () => process.env.ANTHROPIC_MODEL || 'claude-opus-5-5'
 
 const anthropicStructured: StructuredFn = async (req) => {
-  anthropic ??= new Anthropic({ maxRetries: 1, timeout: req.mode === 'fast' ? 20_000 : 55_000 })
+  anthropic ??= new Anthropic({ maxRetries: 0 })
   const content: Anthropic.Beta.BetaContentBlockParam[] = []
   if (req.image) content.push({ type: 'image', source: { type: 'base64', media_type: req.image.mediaType, data: req.image.base64 } })
   content.push({ type: 'text', text: req.text })
@@ -36,7 +39,7 @@ const anthropicStructured: StructuredFn = async (req) => {
     system: req.system,
     messages: [{ role: 'user', content }],
     output_config: { effort: req.mode === 'fast' ? 'low' : 'medium', format: betaZodOutputFormat(req.schema) },
-  })
+  }, { timeout: timeoutMs(req.mode) })
   if (res.stop_reason === 'refusal') throw new RefusalError(res.stop_details?.category ?? 'refusal')
   if (res.parsed_output == null) throw new InvalidOutputError(`no parsed output (stop_reason=${res.stop_reason})`)
   return res.parsed_output as z.infer<typeof req.schema>
@@ -58,6 +61,7 @@ const openaiStructured: StructuredFn = async (req) => {
       ],
       response_format: { type: 'json_object' },
     }),
+    signal: AbortSignal.timeout(timeoutMs(req.mode)),
   })
   if (!res.ok) throw new Error(`openai HTTP ${res.status}`)
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
@@ -75,8 +79,10 @@ const geminiStructured: StructuredFn = async (req) => {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: `${req.system}\n\nRespond with JSON matching this schema:\n${JSON.stringify(z.toJSONSchema(req.schema))}` }] },
       contents: [{ role: 'user', parts }],
+      // No responseJsonSchema: enforcing it made Hindi explanations come back in Latin script, not Devanagari.
       generationConfig: { responseMimeType: 'application/json' },
     }),
+    signal: AbortSignal.timeout(timeoutMs(req.mode)),
   })
   if (!res.ok) throw new Error(`gemini HTTP ${res.status}`)
   const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }

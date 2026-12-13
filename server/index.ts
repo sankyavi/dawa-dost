@@ -46,7 +46,17 @@ async function serveFile(res: ServerResponse, file: string, head: boolean): Prom
   return true
 }
 
+// Keep in step with the "headers" block in vercel.json.
+const SECURITY_HEADERS: Record<string, string> = {
+  'content-security-policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'microphone=(self), camera=(self), geolocation=()',
+}
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v)
   const { pathname } = new URL(req.url ?? '/', 'http://localhost')
 
   if (pathname.startsWith('/api/')) {
