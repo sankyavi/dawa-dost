@@ -8,6 +8,7 @@ import { formatShortDate } from '../domain/time'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { discardDraft, extractFromImage, updateDraft, verifyAndSave } from '../store/chemist'
 import { requestHandBack, touchChemist } from '../store/handoff'
+import { WARNING_LABEL } from '../domain/chemist'
 import { useApp } from '../store/store'
 import type { Medicine } from '../../shared/types'
 import type { SampleRx } from '../domain/demo'
@@ -70,7 +71,12 @@ function PatientContext() {
         <ul className="mt-1 grid gap-1 md:grid-cols-2">
           {onRecord.map((m) => (
             <li key={m.id} className="text-lg">
-              <b>{label(m)}</b> <span className="text-ink-2">· {m.schedule.map((t) => formatTime(t, 'en')).join(', ')} · {FOOD_EN[m.food]}</span>
+              <b>{label(m)}</b>{' '}
+              <span className="text-ink-2">
+                · {m.schedule.map((t) => formatTime(t, 'en')).join(', ')} · {m.food === 'before' && m.mealGapMin ? `empty stomach, ${m.mealGapMin} min before the meal` : FOOD_EN[m.food]}
+                {m.warnings?.map((w) => ` · ${WARNING_LABEL[w]}`)}
+                {m.separateFrom?.map((r) => ` · ${r.hours} h apart from ${r.name}`)}
+              </span>
             </li>
           ))}
         </ul>

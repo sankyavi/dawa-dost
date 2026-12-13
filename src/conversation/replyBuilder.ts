@@ -42,6 +42,37 @@ const FOOD: Record<Food, Record<T, string>> = {
   any: { hi: '', en: '' },
 }
 
+const MEAL_OBL: Record<Meal, Record<T, string>> = {
+  breakfast: { hi: 'नाश्ते', en: 'breakfast' },
+  lunch: { hi: 'दोपहर के खाने', en: 'lunch' },
+  dinner: { hi: 'रात के खाने', en: 'dinner' },
+}
+const SLOT_MEAL_OF: Partial<Record<TimeOfDay, Meal>> = { morning: 'breakfast', afternoon: 'lunch', evening: 'dinner' }
+
+/** "आधा घंटा" / "half an hour" / "45 मिनट". `oblique` gives "आधे घंटे" (for "… बाद"). */
+function gapText(min: number, lang: T, oblique = false): string {
+  if (lang === 'en') return min === 30 ? 'half an hour' : min === 60 ? 'an hour' : `${min} minutes`
+  if (min === 30) return oblique ? 'आधे घंटे' : 'आधा घंटा'
+  if (min === 60) return oblique ? 'एक घंटे' : 'एक घंटा'
+  return `${min} मिनट`
+}
+
+/** The single meal an empty-stomach medicine is tied to, if it has just one meal slot. */
+function gapMeal(m: Medicine): Meal | undefined {
+  if (m.food !== 'before' || !m.mealGapMin) return undefined
+  const meals = [...new Set(m.times.map((t) => SLOT_MEAL_OF[t]).filter((x): x is Meal => !!x))]
+  return meals.length === 1 ? meals[0] : undefined
+}
+
+/** Food words for a dose line: "खाली पेट, नाश्ते से आधा घंटा पहले" when the chemist gave the gap. */
+function foodText(m: Medicine, lang: T): string {
+  const meal = gapMeal(m)
+  if (!meal) return FOOD[m.food][lang]
+  return lang === 'hi'
+    ? `खाली पेट, ${MEAL_OBL[meal].hi} से ${gapText(m.mealGapMin!, 'hi')} पहले`
+    : `on an empty stomach, ${gapText(m.mealGapMin!, 'en')} before ${MEAL_OBL[meal].en}`
+}
+
 export function doseText(dose: string, lang: T): string {
   if (lang === 'en') return dose
   return dose
@@ -116,7 +147,7 @@ const ORD: Record<T, string[]> = {
 export const R = {
   doseLine(m: Medicine, lang: T): string {
     const times = join(m.schedule.map((t) => formatTime(t, lang)), lang)
-    const food = FOOD[m.food][lang]
+    const food = foodText(m, lang)
     if (lang === 'hi') return `${label(m)}: ${doseText(m.dose, 'hi')}, ${times}${food ? `, ${food}` : ''}।`
     return `${label(m)}: ${m.dose} at ${times}${food ? `, ${food}` : ''}.`
   },
@@ -264,15 +295,43 @@ export const R = {
     return lang === 'hi' ? 'ठीक है, 15 मिनट बाद फिर याद दिलाया जाएगा।' : "Okay, I'll remind you again in 15 minutes."
   },
   reminder(ms: Medicine[], lang: T): string {
+    // Empty stomach: say so, then when the meal can be ("नाश्ता आधे घंटे बाद कीजिए।").
+    const after: string[] = []
     const parts = ms.map((m) => {
-      const food = FOOD[m.food][lang]
+      const meal = gapMeal(m)
+      if (meal) {
+        const line = lang === 'hi'
+          ? `${MEAL[meal].hi} ${gapText(m.mealGapMin!, 'hi', true)} बाद कीजिए।`
+          : `Have ${MEAL[meal].en} ${gapText(m.mealGapMin!, 'en')} later.`
+        if (!after.includes(line)) after.push(line)
+      }
+      const food = meal ? (lang === 'hi' ? 'खाली पेट' : 'on an empty stomach') : FOOD[m.food][lang]
       return lang === 'hi'
         ? `${label(m)}, ${doseText(m.dose, 'hi')}${food ? `, ${food}` : ''}`
         : `${label(m)}, ${m.dose}${food ? `, ${food}` : ''}`
     })
+    const extra = after.length ? ` ${after.join(' ')}` : ''
     return lang === 'hi'
-      ? `दवा का समय: ${parts.join('; ')}। ले ली हो तो "ले ली" बोलिए।`
-      : `Time for your medicine: ${parts.join('; ')}. Say "taken" when done.`
+      ? `दवा का समय: ${parts.join('; ')}।${extra} ले ली हो तो "ले ली" बोलिए।`
+      : `Time for your medicine: ${parts.join('; ')}.${extra} Say "taken" when done.`
+  },
+  /**
+   * Alcohol (G11): only what the chemist wrote, then refer. Never "it's fine". With no warning
+   * on record, the plain refer.
+   */
+  alcohol(warned: Medicine[], lang: T): string {
+    if (!warned.length) return R.refer(lang)
+    const byWho = new Map<string, Medicine[]>()
+    for (const m of warned) {
+      const who = verifierText(m, lang) || (lang === 'hi' ? 'केमिस्ट' : 'Your chemist')
+      byWho.set(who, [...(byWho.get(who) ?? []), m])
+    }
+    const said = [...byWho].map(([who, ms]) =>
+      lang === 'hi' ? `${who} ने ${join(ms.map(label), 'hi')} के साथ शराब मना लिखा है।` : `${who} noted: no alcohol with ${join(ms.map(label), 'en')}.`,
+    )
+    return lang === 'hi'
+      ? `${said.join(' ')} बाकी बातें अपने डॉक्टर या केमिस्ट से पूछिए।`
+      : `${said.join(' ')} For anything else, please ask your doctor or chemist.`
   },
   disclaimer(lang: T): string {
     return lang === 'hi'
@@ -334,4 +393,19 @@ export function startsWhen(ms: Medicine[], now: number, lang: T): string {
   const t = later ?? times[0] ?? '08:30'
   const day = later ? (lang === 'hi' ? 'आज' : 'today') : lang === 'hi' ? 'कल' : 'tomorrow'
   return lang === 'hi' ? `${day} ${formatTime(t, 'hi')}` : `${day} at ${formatTime(t, 'en')}`
+}
+
+// ---------- Texts to the family (English, like every SMS) ----------
+const smsTime = (t: string) => formatTime(t, 'en')
+
+/** One missed dose, or several missed at once (G12). */
+export function missedSms(name: string, items: { time: string; med: Medicine }[]): string {
+  const list = join(items.map((x) => `${smsTime(x.time)} ${label(x.med)}`), 'en')
+  return `DawaDost: ${name} hasn't confirmed the ${list} dose${items.length === 1 ? '' : 's'}. You may want to call.`
+}
+
+/** Doses missed after her bedtime, held until breakfast: one text in the morning. */
+export function missedOvernightSms(name: string, items: { time: string; med: Medicine }[]): string {
+  const list = join(items.map((x) => `${smsTime(x.time)} ${label(x.med)}`), 'en')
+  return `DawaDost: ${name} didn't confirm ${items.length === 1 ? 'this dose' : 'these doses'} overnight: ${list}. You may want to call.`
 }

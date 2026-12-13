@@ -27,9 +27,20 @@ export interface Medicine {
   verifiedBy?: { role: VerifierRole; name: string; at: string }
   /** Fields extraction could not read confidently. Card can't be verified until cleared. */
   needsReview?: ReviewableField[]
+  // ---- Rules the chemist adds (G5). All optional: older records have none. ----
+  /** Exact clock times the chemist gave, by slot ("saade chhe baje" → morning 06:30). Win over the routine. */
+  clock?: Partial<Record<TimeOfDay, string>>
+  /** For food "before": minutes before the meal ("aadhe ghante baad nashta" → 30). */
+  mealGapMin?: number
+  /** Keep apart from another medicine (by name), as the chemist said. Shown on both cards; not yet enforced (G9). */
+  separateFrom?: { name: string; hours: number }[]
+  /** The chemist's warnings. Whoever verified the card noted them. */
+  warnings?: Warning[]
 }
 
-export type ReviewableField = 'name' | 'strength' | 'dose' | 'times' | 'food' | 'durationDays' | 'purpose'
+export type Warning = 'no_alcohol' | 'complete_course'
+
+export type ReviewableField = 'name' | 'strength' | 'dose' | 'times' | 'food' | 'mealGap' | 'durationDays' | 'purpose'
 
 export type ExtractedMedicine = Pick<Medicine, 'name' | 'strength' | 'dose' | 'times' | 'food' | 'purpose'> & {
   durationDays?: number
@@ -73,6 +84,7 @@ export interface DoseEvent {
   medicineId: string
   scheduledAt: number // epoch ms
   time: string // "08:30"
+  slot: TimeOfDay // which of the medicine's slots this is, whatever its clock time
   status: DoseStatus
   confirmedAt?: number
   snoozedUntil?: number
@@ -103,6 +115,7 @@ export type Intent =
   | 'emergency'
   | 'meal_done' // "nashta kar liya": a meal, never a dose
   | 'ate_unclear' // "maine kha liya" alone: food or medicine?
+  | 'alcohol'
   | 'unclear'
 
 export type MatchedOn = 'name' | 'nickname' | 'purpose' | 'appearance'

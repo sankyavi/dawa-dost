@@ -22,8 +22,64 @@ const WORD_NUM: Record<string, number> = {
 }
 const NUM: Record<string, number> = { ek: 1, one: 1, '1': 1, एक: 1, do: 2, two: 2, '2': 2, दो: 2, teen: 3, three: 3, '3': 3, तीन: 3 }
 
+const HOUR_NUM: Record<string, number> = {
+  ...WORD_NUM, chhe: 6, chhah: 6, chah: 6, che: 6, six: 6, aath: 8, eight: 8, nau: 9, nine: 9, gyarah: 11, eleven: 11, barah: 12, twelve: 12,
+  'छह': 6, 'छः': 6, 'आठ': 8, 'नौ': 9, 'ग्यारह': 11, 'बारह': 12,
+}
+const MEAL_CUE = ['nashta', 'nashte', 'nashtay', 'नाश्ता', 'नाश्ते', 'khana', 'khane', 'खाना', 'खाने', 'breakfast', 'lunch', 'dinner', 'meal', 'food']
+const APART_CUE = ['saath nahi', 'sath nahi', 'saath mat', 'साथ नहीं', 'साथ मत', 'gap', 'गैप', 'apart', 'not with', 'door rakh', 'दूर रख']
+
+/** Clock time from "saade chhe baje", "sava saat baje", "6:30", "7 baje". Hours as said (1–12). */
+function clockIn(t: string): { h: number; m: number } | undefined {
+  const d = /(?:^|\s)(\d{1,2})[:.](\d{2})(?:\s|$)/.exec(t)
+  if (d) return { h: Number(d[1]), m: Number(d[2]) }
+  const w = /(?:(saade|sade|साढ़े|sava|sawa|सवा|paune|पौने)\s+)?(\p{L}+|\d{1,2})\s+(?:baje|बजे|o'?clock)/u.exec(t)
+  if (!w) return undefined
+  const h = /^\d+$/.test(w[2]!) ? Number(w[2]) : HOUR_NUM[w[2]!]
+  if (!h || h > 12) return undefined
+  const q = w[1]
+  if (!q) return { h, m: 0 }
+  if (/^(saade|sade|साढ़े)$/.test(q)) return { h, m: 30 }
+  if (/^(sava|sawa|सवा)$/.test(q)) return { h, m: 15 }
+  return { h: h - 1 || 12, m: 45 }
+}
+
+/** "aadhe ghante", "ek ghanta", "15 minute", "half an hour" → minutes. */
+function minutesIn(t: string): number | undefined {
+  if (/(aadhe|adhe|aadha|adha|आधे|आधा)\s+(ghante|ghanta|घंटे|घंटा)|half an hour/.test(t)) return 30
+  if (/(ek|one|an|एक)\s+(ghante|ghanta|घंटे|घंटा|hour)/.test(t)) return 60
+  const m = /(\p{L}+|\d+)\s*(?:minute|minutes|min|मिनट)/u.exec(t)
+  if (m) return /^\d+$/.test(m[1]!) ? Number(m[1]) : WORD_NUM[m[1]!]
+  return undefined
+}
+
+/** "chaar ghante", "4 hours" → hours (for gaps between medicines). */
+function hoursIn(t: string): number | undefined {
+  const m = /(\p{L}+|\d+)\s*(?:ghante|ghanta|घंटे|घंटा|hours|hour|hrs)/u.exec(t)
+  if (!m) return undefined
+  const n = /^\d+$/.test(m[1]!) ? Number(m[1]) : HOUR_NUM[m[1]!]
+  return n && n >= 1 && n <= 12 ? n : undefined
+}
+
+export interface OtherMedicine {
+  name: string
+  purpose: string
+  nicknames: string[]
+}
+
+/** Which other medicine a clause names: by name, nickname or purpose ("calcium wali"). */
+function otherNamed(clause: string, others: OtherMedicine[]): OtherMedicine | undefined {
+  return others.find((o) => {
+    const first = normalize(o.name).split(/\s+/)[0]!
+    if (first.length >= 4 && clause.includes(first)) return true
+    if (o.nicknames.some((n) => clause.includes(normalize(n)))) return true
+    const p = canonicalOf(PURPOSES, o.purpose)[0]
+    return !!p && canonicalOf(PURPOSES, clause).includes(p)
+  })
+}
+
 /** Rule-based voice-note merge: only fields the chemist clearly said. */
-export function mockMerge(card: Medicine, transcript: string): Partial<Medicine> {
+export function mockMerge(card: Medicine, transcript: string, others: OtherMedicine[] = []): Partial<Medicine> {
   const t = normalize(transcript)
   const out: Partial<Medicine> = {}
 
@@ -81,6 +137,44 @@ export function mockMerge(card: Medicine, transcript: string): Partial<Medicine>
   const dur = /(\p{L}+|\d+)\s*(?:din|days|day|दिन)/u.exec(t)
   const days = dur ? (/^\d+$/.test(dur[1]!) ? Number(dur[1]) : WORD_NUM[dur[1]!]) : undefined
   if (days) out.durationDays = days
+
+  // ---- Rules (G5), clause by clause so "chaar ghante ka gap" isn't read as a meal gap ----
+  const clauses = transcript.split(/[.,।;!?]+/).map(normalize).filter(Boolean)
+  const slots = out.times ?? card.times
+  clauses.forEach((c, i) => {
+    const apart = hasAny(c, APART_CUE)
+    const other = apart ? otherNamed(c, others.filter((o) => normalize(o.name) !== normalize(card.name))) : undefined
+    if (other) {
+      // "Calcium wali ke saath nahi, chaar ghante ka gap": the hours may come in the next clause.
+      const hours = hoursIn(c) ?? (clauses[i + 1] ? hoursIn(clauses[i + 1]!) : undefined)
+      if (hours) out.separateFrom = [...(out.separateFrom ?? []), { name: other.name, hours }]
+      return
+    }
+    const time = clockIn(c)
+    if (time) {
+      // Which slot: the one named in the clause, else the card's only slot.
+      const named = (Object.entries(TIMES_OF_DAY) as [TimeOfDay, string[]][]).filter(([, syns]) => hasAny(c, syns)).map(([k]) => k)
+      const slot = named[0] ?? (slots.length === 1 ? slots[0] : undefined)
+      if (slot) {
+        const pm = slot !== 'morning' && time.h < 12 && !(slot === 'afternoon' && time.h === 12)
+        const h = pm ? time.h + 12 : time.h === 12 && slot === 'morning' ? 0 : time.h
+        out.clock = { ...out.clock, [slot]: `${String(h).padStart(2, '0')}:${String(time.m).padStart(2, '0')}` }
+      }
+    }
+    if (hasAny(c, MEAL_CUE) && !apart) {
+      const gap = minutesIn(c)
+      if (gap) {
+        out.mealGapMin = gap
+        out.food ??= 'before' // "aadhe ghante baad nashta": the tablet comes first
+      }
+    }
+    if (/(sharab|sharaab|daru|daaru|alcohol|drink|शराब|दारू)/.test(c) && /(nahi|nahin|mat|no|not|avoid|bilkul|नहीं|मत)/.test(c)) {
+      out.warnings = [...new Set([...(out.warnings ?? []), 'no_alcohol' as const])]
+    }
+    if (/(poora|pura|पूरा|complete|finish)\s*(course|कोर्स)|course\s*(poora|pura|khatam|complete|पूरा|ख़त्म|खत्म)|(course|कोर्स).*(khatam|ख़त्म|खत्म)/.test(c)) {
+      out.warnings = [...new Set([...(out.warnings ?? []), 'complete_course' as const])]
+    }
+  })
   return out
 }
 
@@ -108,8 +202,8 @@ export const mockLlm: Llm = {
     await new Promise((r) => setTimeout(r, 900))
     return structuredClone(MOCK_EXTRACTIONS[(sample ?? 'visit1') as SampleRx] ?? MOCK_EXTRACTIONS.visit1)
   },
-  async mergeVoiceNote(card, transcript) {
-    return mockMerge(card, transcript)
+  async mergeVoiceNote(card, transcript, others) {
+    return mockMerge(card, transcript, others)
   },
   async interpret(input) {
     return mockInterpret(input)

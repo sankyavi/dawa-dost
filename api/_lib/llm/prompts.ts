@@ -11,7 +11,7 @@ const FOOD = z.enum(['before', 'after', 'with', 'any'])
 export const InterpretOut = z.object({
   intent: z.enum([
     'dose_timing', 'what_now', 'purpose', 'replay_recording', 'simple_explanation', 'mark_taken', 'snooze',
-    'finished', 'yes', 'no', 'choose_option', 'out_of_scope', 'emergency', 'meal_done', 'ate_unclear', 'unclear',
+    'finished', 'yes', 'no', 'choose_option', 'out_of_scope', 'emergency', 'meal_done', 'ate_unclear', 'alcohol', 'unclear',
   ]),
   language: z.enum(['hi', 'en', 'kn', 'ta', 'te', 'unknown']),
   languageConfidence: z.number(),
@@ -48,11 +48,15 @@ export const MergeOut = z.object({
   nicknames: z.array(z.string()).nullable(),
   tablet: z.string().nullable(),
   strip: z.string().nullable(),
+  clockTimes: z.array(z.object({ slot: TIME, time: z.string() })).nullable(),
+  mealGapMin: z.number().int().nullable(),
+  separateFrom: z.array(z.object({ name: z.string(), hours: z.number() })).nullable(),
+  warnings: z.array(z.enum(['no_alcohol', 'complete_course'])).nullable(),
 })
 
 export const ExplainOut = z.object({ text: z.string() })
 
-const SLOTS = 'Time slots: morning = 08:30 (after breakfast), afternoon = 14:00, evening = 20:30 (with/after dinner), night = 21:30 (bedtime).'
+const SLOTS = 'Time slots: morning (breakfast), afternoon (lunch), evening (with or after dinner), night (bedtime). Clock times come from the patient\'s routine, not from you.'
 
 export const INTERPRET_SYSTEM = `You classify what an elderly patient in India said to a medicine helper app, and match it to their VERIFIED medicines.
 You only classify and match. You never write answers, doses or times.
@@ -71,7 +75,8 @@ Intents:
 - snooze: later / not now. finished: the medicine ran out (khatam).
 - yes / no: short confirmations ("haan", "ji", "nahi").
 - choose_option: picking one of the options just shown. Ordinals ("pehli", "first") set optionIndex (0-based). Describing one of the shown medicines also counts: put its id in candidateMedicineIds.
-- out_of_scope: side effects, missed doses, new symptoms, stopping or changing a medicine or dose, substitutes, alcohol, pregnancy, any other medical advice.
+- alcohol: asks about drinking alcohol (sharab, daru, beer, wine, whisky, a peg, a drink) with or around their medicines. Not tea, milk or water.
+- out_of_scope: side effects, missed doses, new symptoms, stopping or changing a medicine or dose, substitutes, pregnancy, any other medical advice.
 - emergency: chest pain, breathlessness, dizziness, fainting, overdose or double dose, or any other sign of danger.
 - unclear: noise, gibberish, or anything else.
 
@@ -118,10 +123,15 @@ export const MERGE_SYSTEM = `A chemist recorded a voice note about ONE medicine 
 - food: before (khali pet / khane se pehle), after (khane ke baad), with, any (koi farak nahi).
 - purpose: a few plain English words.
 - nicknames: if the chemist mentions a nickname the patient uses ("gas wali", "BP wali"), return the existing nicknames plus the new one; else null.
-- tablet / strip: colours and shape in plain English, e.g. tablet "yellow oval", strip "blue strip".`
+- tablet / strip: colours and shape in plain English, e.g. tablet "yellow oval", strip "blue strip".
+- clockTimes: only an exact clock time the chemist said, as 24-hour "HH:MM" with its slot ("subah saade chhe baje" = morning "06:30"). Else null.
+- mealGapMin: for empty-stomach medicines, minutes between this tablet and the meal ("aadhe ghante baad nashta" = 30). Else null.
+- separateFrom: only if the chemist says to keep this apart from another medicine in otherMedicines, with the hours ("calcium wali ke saath nahi, chaar ghante ka gap" = that medicine's exact name, 4). Use names from otherMedicines only. Else null.
+- warnings: "no_alcohol" if the chemist says no alcohol (sharab/daru nahi); "complete_course" if they say to finish the course. Else null.`
 
-export function mergeUserContent(card: Medicine, transcript: string): string {
+export function mergeUserContent(card: Medicine, transcript: string, others: { name: string; purpose: string; nicknames: string[] }[] = []): string {
   return JSON.stringify({
+    otherMedicines: others,
     currentCard: {
       name: card.name, strength: card.strength, dose: card.dose, times: card.times, food: card.food, purpose: card.purpose,
       durationDays: card.durationDays ?? null, nicknames: card.nicknames, appearance: card.appearance,

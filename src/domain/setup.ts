@@ -27,7 +27,7 @@ const ORDER: (keyof Routine)[] = ['breakfast', 'lunch', 'dinner', 'sleep']
 /** Every problem with the form, by field. Empty means it can be saved. */
 export function setupErrors(f: SetupForm): Partial<Record<SetupField, string>> {
   const e: Partial<Record<SetupField, string>> = {}
-  if (!f.name.trim()) e.name = 'Enter her name'
+  if (!f.name.trim()) e.name = 'Enter their name'
   const age = Number(f.age)
   if (!/^\d{1,3}$/.test(f.age.trim()) || age < 1 || age > 120) e.age = 'Age in years, 1 to 120'
   if (!f.familyName.trim()) e.familyName = 'Enter your name'

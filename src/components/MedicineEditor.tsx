@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
-import type { Food, Medicine, ReviewableField, TimeOfDay, VerifierRole } from '../../shared/types'
-import { canVerify } from '../domain/chemist'
-import { SLOT_TIMES, deriveSchedule } from '../domain/schedule'
+import type { Food, Medicine, ReviewableField, TimeOfDay, VerifierRole, Warning } from '../../shared/types'
+import { WARNING_LABEL, canVerify, withGapReview } from '../domain/chemist'
+import { deriveSchedule, slotsOf } from '../domain/schedule'
+import { useApp } from '../store/store'
 import { savePhoto } from '../store/chemist'
 import { MedPhoto } from './MedPhoto'
 import { VerifiedBadge } from './StatusChip'
@@ -26,7 +27,7 @@ const ROLES: [VerifierRole, string][] = [
 ]
 
 const FIELD_NAME: Record<ReviewableField, string> = {
-  name: 'Name', strength: 'Strength', dose: 'Dose', times: 'Times', food: 'Food', durationDays: 'Duration', purpose: 'Purpose',
+  name: 'Name', strength: 'Strength', dose: 'Dose', times: 'Times', food: 'Food', mealGap: 'Minutes before meal', durationDays: 'Duration', purpose: 'Purpose',
 }
 
 let lastVerifier: { role: VerifierRole; name: string } = { role: 'chemist', name: '' }
@@ -43,18 +44,31 @@ interface Props<T extends Medicine> {
 export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, onVerify, onDiscard, verifyLabel = 'Verify' }: Props<T>) {
   const [card, setCard] = useState<T>(initial)
   const [role, setRole] = useState<VerifierRole>(lastVerifier.role)
-  const [name, setName] = useState(lastVerifier.name)
+  const routine = useApp((s) => s.patient.routine)
+  const chemistOnRecord = useApp((s) => s.patient.chemist.name)
+  const drafts = useApp((s) => s.drafts)
+  const medicines = useApp((s) => s.medicines)
+  // The name typed on any card, else the chemist on record (filled at the first Verify, A3).
+  const [typedName, setName] = useState<string | undefined>(lastVerifier.name || undefined)
+  const name = typedName ?? (role === 'chemist' ? chemistOnRecord : '')
   const [tried, setTried] = useState(false)
+  const others = [...drafts, ...medicines].filter((m, i, all) => m.id !== card.id && m.name.trim() && all.findIndex((x) => x.name === m.name) === i)
+  const [apartWith, setApartWith] = useState('')
+  const [apartHours, setApartHours] = useState('4')
 
   const update = (patch: Partial<Medicine>, clears?: ReviewableField) => {
-    const next = {
-      ...card,
-      ...patch,
-      needsReview: clears ? (card.needsReview ?? []).filter((f) => f !== clears) : card.needsReview,
-    } as T
+    const merged = { ...card, ...patch }
+    const review = clears ? (card.needsReview ?? []).filter((f) => f !== clears) : (card.needsReview ?? [])
+    const next = { ...merged, schedule: deriveSchedule(merged, routine), needsReview: withGapReview(review, merged) } as T
     setCard(next)
     onChange?.(next)
   }
+  const toggleWarning = (w: Warning) => {
+    const has = card.warnings?.includes(w)
+    update({ warnings: has ? card.warnings!.filter((x) => x !== w) : [...(card.warnings ?? []), w] })
+  }
+  // Rules naming this medicine from the other card show here too (I4); they're edited on that card.
+  const apartFromOthers = others.flatMap((o) => (o.separateFrom ?? []).filter((r) => r.name.trim().toLowerCase() === card.name.trim().toLowerCase()).map((r) => ({ name: o.name, hours: r.hours })))
   const review = (f: ReviewableField) => card.needsReview?.includes(f)
   const fieldCls = (f?: ReviewableField) =>
     `mt-1 min-h-14 w-full rounded-xl border-2 px-3 text-lg ${f && review(f) ? 'border-danger bg-review' : 'border-line bg-card'}`
@@ -63,7 +77,7 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
   const hintId = `verify-hint-${uid}`
   const fid = (k: ReviewableField | 'verifier') => `${uid}-${k}`
   // What still blocks Verify, each linked to its field. Red (unclear) fields come first, in form order.
-  const ORDER: ReviewableField[] = ['name', 'strength', 'dose', 'durationDays', 'times', 'food', 'purpose']
+  const ORDER: ReviewableField[] = ['name', 'strength', 'dose', 'durationDays', 'times', 'food', 'mealGap', 'purpose']
   const missing: { label: string; field: ReviewableField | 'verifier' }[] = [
     ...ORDER.filter(review).map((f) => ({ label: `${FIELD_NAME[f]} unclear`, field: f })),
     ...([['name', card.name], ['strength', card.strength], ['dose', card.dose], ['purpose', card.purpose]] as const)
@@ -126,15 +140,42 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
                 aria-pressed={on}
                 onClick={() => {
                   const times = on ? card.times.filter((x) => x !== t) : [...card.times, t]
-                  update({ times, schedule: deriveSchedule(times) }, 'times')
+                  const clock = { ...card.clock }
+                  if (on) delete clock[t]
+                  update({ times, clock }, 'times')
                 }}
                 className={`min-h-14 rounded-xl border-2 px-2 text-base font-bold ${on ? 'border-accent bg-accent text-paper' : 'border-line bg-paper'}`}
               >
-                {on ? '✓ ' : ''}{lbl} <span className="block text-sm font-medium">{SLOT_TIMES[t]}</span>
+                {on ? '✓ ' : ''}{lbl}
               </button>
             )
           })}
         </div>
+        {card.times.length > 0 && (
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {slotsOf(card).map((t, i) => {
+              const fixed = card.clock?.[t]
+              return (
+                <label key={t} className="block rounded-xl bg-paper-2 p-2">
+                  <span className="text-sm font-bold">{TIMES.find((x) => x[0] === t)![1]} at</span>
+                  <input
+                    type="time"
+                    value={card.schedule[i] ?? ''}
+                    onChange={(e) => e.target.value && update({ clock: { ...card.clock, [t]: e.target.value } })}
+                    className="mt-1 min-h-12 w-full rounded-lg border-2 border-line bg-card px-2 text-lg"
+                  />
+                  <span className="mt-1 block text-sm text-ink-2">
+                    {fixed ? (
+                      <button type="button" className="font-bold text-accent-2 underline" onClick={() => { const c = { ...card.clock }; delete c[t]; update({ clock: c }) }}>
+                        Exact time · use routine instead
+                      </button>
+                    ) : routine ? 'From the meal times' : 'Standard time'}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        )}
       </fieldset>
 
       <label className="mt-3 block">
@@ -146,6 +187,74 @@ export function MedicineEditor<T extends Medicine>({ initial, linked, onChange, 
           ))}
         </select>
       </label>
+      {card.food === 'before' && (
+        <label className="mt-3 block">
+          <span className="text-base font-bold">Minutes before the meal</span>
+          {review('mealGap') && <span className="ml-2 text-base font-bold text-danger-2">⚠ say how long</span>}
+          <input
+            id={fid('mealGap')}
+            inputMode="numeric"
+            aria-invalid={review('mealGap') || undefined}
+            value={card.mealGapMin ?? ''}
+            placeholder="30"
+            onChange={(e) => update({ mealGapMin: Number(e.target.value.replace(/\D/g, '')) || undefined }, 'mealGap')}
+            className={fieldCls('mealGap')}
+          />
+        </label>
+      )}
+
+      <fieldset className="mt-3">
+        <legend className="text-base font-bold">Warnings <span className="font-normal text-ink-2">· the patient hears these as noted by you</span></legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {(Object.keys(WARNING_LABEL) as Warning[]).map((w) => {
+            const on = !!card.warnings?.includes(w)
+            return (
+              <button key={w} type="button" aria-pressed={on} onClick={() => toggleWarning(w)} className={`min-h-12 rounded-full border-2 px-4 font-bold ${on ? 'border-saffron bg-saffron-soft text-ink' : 'border-line bg-paper'}`}>
+                {on ? '⚠ ' : '+ '}{WARNING_LABEL[w]}
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-3">
+        <legend className="text-base font-bold">Keep apart from</legend>
+        {[...(card.separateFrom ?? []).map((r) => ({ ...r, own: true })), ...apartFromOthers.map((r) => ({ ...r, own: false }))].length === 0 && (
+          <p className="text-base text-ink-2">No rule.</p>
+        )}
+        <ul className="mt-1 space-y-1">
+          {(card.separateFrom ?? []).map((r) => (
+            <li key={`own-${r.name}`} className="flex items-center justify-between gap-2 rounded-xl bg-paper-2 px-3 py-2">
+              <span>{r.name}, {r.hours} hours apart</span>
+              <button type="button" aria-label={`Remove the rule for ${r.name}`} onClick={() => update({ separateFrom: card.separateFrom!.filter((x) => x.name !== r.name) })} className="min-h-11 min-w-11 rounded-lg border-2 border-line font-bold">×</button>
+            </li>
+          ))}
+          {apartFromOthers.map((r) => (
+            <li key={`other-${r.name}`} className="rounded-xl bg-paper-2 px-3 py-2">{r.name}, {r.hours} hours apart <span className="text-ink-2">(set on {r.name})</span></li>
+          ))}
+        </ul>
+        {others.length > 0 && (
+          <div className="mt-2 grid grid-cols-[1fr_5rem_auto] gap-2">
+            <select value={apartWith} onChange={(e) => setApartWith(e.target.value)} aria-label="Medicine to keep apart from" className="min-h-12 rounded-xl border-2 border-line bg-card px-2">
+              <option value="">Choose a medicine…</option>
+              {others.map((o) => <option key={o.id} value={o.name}>{o.name} {o.strength}</option>)}
+            </select>
+            <input value={apartHours} inputMode="numeric" onChange={(e) => setApartHours(e.target.value.replace(/\D/g, ''))} aria-label="Hours apart" className="min-h-12 rounded-xl border-2 border-line bg-card px-2 text-center" />
+            <button
+              type="button"
+              disabled={!apartWith || !Number(apartHours)}
+              onClick={() => {
+                const rest = (card.separateFrom ?? []).filter((x) => x.name !== apartWith)
+                update({ separateFrom: [...rest, { name: apartWith, hours: Math.min(12, Number(apartHours)) }] })
+                setApartWith('')
+              }}
+              className="min-h-12 rounded-xl border-2 border-accent px-3 font-bold text-accent-2 disabled:opacity-50"
+            >
+              Add
+            </button>
+          </div>
+        )}
+      </fieldset>
 
       <div className="mt-3 grid grid-cols-1 gap-3">
         {text('Purpose (what it is for)', 'purpose', 'sugar, blood pressure…')}

@@ -58,13 +58,13 @@ export function Setup() {
         <LogoMark className="h-12 w-12 rounded-xl" />
         <h1 className="text-3xl leading-tight font-extrabold">{editing ? 'Family setup' : 'Set up DawaDost for someone you care for'}</h1>
       </div>
-      <p className="mt-2 text-lg text-ink-2">About a minute. Her chemist adds the medicines later, on this phone.</p>
+      <p className="mt-2 text-lg text-ink-2">About a minute. Their chemist adds the medicines later, on this phone.</p>
 
       <Section title="Who is it for?">
-        {field('name', 'Her name', { placeholder: 'e.g. Kamla Devi' })}
+        {field('name', 'Name', { placeholder: 'e.g. Kamla Devi' })}
         {field('age', 'Age', { inputMode: 'numeric', placeholder: 'e.g. 68' })}
         <fieldset>
-          <legend className="text-base font-bold">She speaks</legend>
+          <legend className="text-base font-bold">Language</legend>
           <div className="mt-1 grid grid-cols-2 gap-2">
             {(['hi', 'en'] as const).map((l) => (
               <button
@@ -81,10 +81,10 @@ export function Setup() {
         </fieldset>
       </Section>
 
-      <Section title="You" hint="DawaDost texts you if she misses a dose or may need help.">
+      <Section title="You" hint="DawaDost texts you about a missed dose, or if they may need help.">
         {field('familyName', 'Your name', { placeholder: 'e.g. Rahul', autoComplete: 'name' })}
         <label className="block">
-          <span className="text-base font-bold">You are her</span>
+          <span className="text-base font-bold">You are their</span>
           <select value={f.relation} onChange={(e) => upd({ relation: e.target.value })} className="mt-1 min-h-14 w-full rounded-xl border-2 border-line bg-card px-3 text-lg">
             {RELATIONS.map((r) => (
               <option key={r} value={r}>{r}</option>
@@ -94,7 +94,7 @@ export function Setup() {
         {field('familyPhone', 'Your mobile number', { type: 'tel', inputMode: 'tel', placeholder: '98XXXXXXXX', autoComplete: 'tel' })}
       </Section>
 
-      <Section title="Her day" hint="Reminders before or after food follow these times.">
+      <Section title="Daily routine" hint="Reminders before or after food follow these times.">
         <div className="grid grid-cols-2 gap-3">
           {TIMES.map(([k, l]) => (
             <label key={k} className="block">
@@ -113,7 +113,7 @@ export function Setup() {
         {show('routine') && <p className="text-base font-bold text-danger-2">{errors.routine}</p>}
       </Section>
 
-      <Section title="Her chemist (optional)" hint="Refill requests go here. If you leave it empty, the chemist’s name is taken when they first verify a medicine.">
+      <Section title="Chemist (optional)" hint="Refill requests go here. If you leave it empty, the chemist’s name is taken when they first verify a medicine.">
         {field('chemistName', 'Shop name', { placeholder: 'e.g. Ramesh Medicals' })}
         {field('chemistPhone', 'Shop phone', { type: 'tel', inputMode: 'tel', placeholder: 'optional' })}
       </Section>

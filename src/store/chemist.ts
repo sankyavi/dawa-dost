@@ -14,7 +14,7 @@ export async function extractFromImage(file: Blob, sample?: SampleRx): Promise<s
   const key = await putBlob(img, 'rx')
   const extracted = await llm().extractPrescription(await blobToBase64(img), sample)
   const existing = getApp().medicines
-  const drafts = extracted.map((ex) => draftFromExtraction(ex, existing, uid()))
+  const drafts = extracted.map((ex) => draftFromExtraction(ex, existing, uid(), getApp().patient.routine))
   // Demo prescriptions: new cards get the sample strip photo and look; the chemist checks both before verifying.
   if (sample)
     for (const d of drafts) {
@@ -34,7 +34,7 @@ export function discardDraft(draftId: string): void {
 }
 
 export function verifyAndSave(card: Medicine, role: VerifierRole, name: string): Medicine {
-  const med = verifyCard(card, role, name, istIso(demoNow()))
+  const med = verifyCard(card, role, name, istIso(demoNow()), getApp().patient.routine)
   const s = getApp()
   const session = s.chemistSession
   s.set({
@@ -68,5 +68,9 @@ export async function transcribeNote(audio: Blob | null, mockText: string): Prom
 }
 
 export async function mergeNote(card: Medicine, transcript: string): Promise<Partial<Medicine>> {
-  return llm().mergeVoiceNote(card, transcript)
+  const s = getApp()
+  const others = [...s.drafts, ...s.medicines]
+    .filter((m) => m.id !== card.id && m.name.trim().toLowerCase() !== card.name.trim().toLowerCase())
+    .map((m) => ({ name: m.name, purpose: m.purpose, nicknames: m.nicknames }))
+  return llm().mergeVoiceNote(card, transcript, others)
 }

@@ -6,7 +6,7 @@ import { runPipeline } from '../conversation/pipeline'
 import { R, label } from '../conversation/replyBuilder'
 import { chooseByTap, type StepResult } from '../conversation/stateMachine'
 import type { Effect, Reply } from '../conversation/types'
-import { SLOT_TIMES, doseKey, todayDoses } from '../domain/schedule'
+import { doseKey, todayDoses } from '../domain/schedule'
 import { istIso, istParts } from '../domain/time'
 import { getBlob, isUrl } from '../lib/blobs'
 import { llm, sendSms, stt, tts } from '../providers'
@@ -177,7 +177,7 @@ export function markTaken(medicineIds: string[], timeOfDay?: TimeOfDay): void {
   const doses = todayDoses(s.medicines, now, s.doseLog)
   const log = { ...s.doseLog }
   for (const id of medicineIds) {
-    let target = timeOfDay ? doses.find((d) => d.medicineId === id && d.time === SLOT_TIMES[timeOfDay]) : undefined
+    let target = timeOfDay ? doses.find((d) => d.medicineId === id && d.slot === timeOfDay) : undefined
     // otherwise: the earliest open dose that has started, else the next one
     target ??= doses.find((d) => d.medicineId === id && ['due', 'unconfirmed', 'snoozed'].includes(d.status))
     target ??= doses.find((d) => d.medicineId === id && d.status === 'upcoming')

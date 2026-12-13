@@ -1,6 +1,5 @@
 // idle → awaiting_confirmation → awaiting_choice → answered
 import type { ConvState, DoseEvent, Intent, Interpretation, Meal, Medicine, TimeOfDay } from '../../shared/types'
-import { slotForTime } from '../domain/schedule'
 import { hhmm } from '../domain/time'
 import type { TemplateLang } from './lang'
 import { R } from './replyBuilder'
@@ -98,9 +97,8 @@ function mealToAskAbout(m: Medicine, ctx: StepContext): Meal | undefined {
   const d = ctx.doses.find(
     (x) => x.medicineId === m.id && (['due', 'snoozed', 'unconfirmed'].includes(x.status) || (x.status === 'upcoming' && x.scheduledAt - now <= 60 * 60_000)),
   )
-  const slot = d && slotForTime(d.time)
-  if (!slot) return undefined
-  const meal = SLOT_MEAL[slot]
+  const meal = d && SLOT_MEAL[d.slot]
+  if (!meal) return undefined
   return ctx.meals[meal] ? undefined : meal
 }
 
@@ -111,7 +109,7 @@ function mealDone(meal: Meal, ctx: StepContext): StepResult {
   const ids = [
     ...new Set(
       ctx.doses
-        .filter((d) => OPEN.includes(d.status) && MEAL_SLOTS[meal].includes(slotForTime(d.time)!))
+        .filter((d) => OPEN.includes(d.status) && MEAL_SLOTS[meal].includes(d.slot))
         .map((d) => d.medicineId),
     ),
   ].filter((id) => ['after', 'with'].includes(ctx.medicines.find((x) => x.id === id)?.food ?? ''))
@@ -204,6 +202,15 @@ export function step(state: ConvState, it: Interpretation, ctx: StepContext): St
       return { state: idle(L), reply: reply('emergency', R.emergencyQuestion(L), L), effects: [{ type: 'emergency' }] }
     case 'out_of_scope':
       return { state: idle(L), reply: reply('refer', R.refer(L), L, { buttons: ['call_chemist'] }), effects: [] }
+    case 'alcohol': {
+      // G11: only the chemist's own warnings, then refer. No effects: the family is never texted (K6).
+      const warned = ctx.medicines.filter((m) => m.status === 'verified' && m.warnings?.includes('no_alcohol'))
+      return {
+        state: idle(L),
+        reply: reply('refer', R.alcohol(warned, L), L, { buttons: ['call_chemist'], medicineIds: warned.map((m) => m.id) }),
+        effects: [],
+      }
+    }
     case 'what_now':
       return {
         state: { phase: 'answered', candidates: [], failures: 0, lang: L },

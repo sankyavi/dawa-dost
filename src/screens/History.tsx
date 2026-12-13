@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { MedPhoto } from '../components/MedPhoto'
 import { StatusChip, VerifiedBadge } from '../components/StatusChip'
+import { isLate } from '../domain/schedule'
 import { useTodayDoses } from '../components/DoseList'
 import { formatTime, label, verifierText } from '../conversation/replyBuilder'
 import { formatShortDate, hhmm } from '../domain/time'
@@ -26,6 +27,11 @@ export function History() {
                 <p className="line-clamp-2 text-xl font-bold">{label(m)}</p>
                 <p className="text-lg text-ink-2">{m.purpose}</p>
                 <p className="text-base text-ink-2">{m.appearance.tablet}, {m.appearance.strip}</p>
+                {m.status === 'verified' && !!m.warnings?.length && (
+                  <p className="mt-1 text-base font-bold">
+                    ⚠ {m.warnings.map((w) => tr(`warn_${w}`)).join(' · ')} <span className="font-medium text-ink-2">· {t('notedBy', ui, { who: verifierText(m, ui) })}</span>
+                  </p>
+                )}
                 <VerifiedBadge
                   lang={ui}
                   verified={m.status === 'verified'}
@@ -47,6 +53,7 @@ export function History() {
                 <span className="absolute -left-[11px] mt-2 h-4 w-4 rounded-full border-4 border-paper bg-accent" aria-hidden />
                 <p className="text-lg font-bold"><span className="tabular-nums">{formatTime(d.time, ui)}</span> <span className="font-medium">{m ? label(m) : d.medicineId}</span></p>
                 <StatusChip status={d.status} />
+                {isLate(d) && <p className="mt-1 text-base font-bold text-ink-2">{t('takenLate', ui, { time: formatTime(hhmm(d.confirmedAt!), ui) })}</p>}
               </li>
             )
           })}

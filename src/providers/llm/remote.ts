@@ -23,7 +23,7 @@ async function call<T>(op: string, payload: unknown, timeoutMs = 15000): Promise
 export const remoteLlm: Llm = {
   extractPrescription: (imageBase64) =>
     call<{ medicines: ExtractedMedicine[] }>('extract', { imageBase64 }, 45000).then((r) => r.medicines),
-  mergeVoiceNote: (card, transcript) => call<Partial<Medicine>>('merge', { card, transcript }, 20000),
+  mergeVoiceNote: (card, transcript, others = []) => call<Partial<Medicine>>('merge', { card, transcript, others }, 20000),
   interpret: (input) => call<Interpretation>('interpret', input, 12000),
   simpleExplanation: (med, lang) => call<{ text: string }>('explain', { med, lang }, 15000).then((r) => r.text),
 }

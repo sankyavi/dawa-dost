@@ -31,10 +31,18 @@ const OUT_OF_SCOPE = [
   'bhool', 'bhul gayi', 'bhul gaya', 'भूल', 'miss ho', 'missed', 'forgot', 'miss a dose', 'skip',
   'badha', 'badhaa', 'बढ़ा', 'बढा', 'kam kar', 'कम कर', 'aadhi', 'आधी', 'half',
   'stop taking', 'can i stop', 'should i stop', 'stop this', 'increase', 'decrease', 'change the dose', 'change my dose',
-  'alcohol', 'sharab', 'शराब', 'daru', 'pregnant', 'pregnancy',
+  'pregnant', 'pregnancy',
   'instead', 'replace', 'substitute', 'dusri company', 'generic',
   'naya dard', 'new symptom', 'bukhar', 'बुखार', 'fever', 'khujli', 'खुजली', 'ulti', 'उल्टी', 'vomit', 'rash',
 ]
+// Alcohol (G11): answered from the chemist's note, never with advice. Tea, milk and water are not alcohol.
+const ALCOHOL = [
+  'alcohol', 'sharab', 'sharaab', 'शराब', 'daru', 'daaru', 'दारू', 'beer', 'बियर', 'wine', 'वाइन', 'whisky', 'whiskey', 'व्हिस्की',
+  'rum', 'vodka', 'peg', 'पेग', 'drink', 'drinks', 'ड्रिंक',
+]
+const NOT_ALCOHOL = ['pani', 'paani', 'पानी', 'water', 'juice', 'chai', 'चाय', 'tea', 'coffee', 'doodh', 'दूध', 'milk', 'nimbu']
+const isAlcohol = (t: string) => hasAny(t, ALCOHOL) && !(hasAny(t, ['drink', 'drinks', 'ड्रिंक']) && !hasAny(t, ALCOHOL.filter((w) => !w.includes('drink') && w !== 'ड्रिंक')) && hasAny(t, NOT_ALCOHOL))
+
 const REPLAY = [
   'sunao', 'suna do', 'sunaiye', 'सुनाओ', 'सुना दो', 'सुनाइए', 'recording', 'रिकॉर्डिंग', 'replay',
   'chemist ne jo', 'chemist ne kya', 'samjhaya tha', 'समझाया था', 'jo bataya tha', 'play the', 'play chemist', 'play my chemist',
@@ -231,6 +239,7 @@ export function mockInterpret(input: InterpretInput): Interpretation {
     }
   }
 
+  if (isAlcohol(text)) return result('alcohol', meds)
   if (hasAny(text, OUT_OF_SCOPE)) return result('out_of_scope', meds)
   if (isMealDone(text, match.ids.length > 0)) {
     const meal = mealIn(text)

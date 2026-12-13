@@ -93,6 +93,11 @@ const S = {
   backTitle: { hi: 'फ़ोन वापस {name} जी को दीजिए', en: 'Please hand the phone back to {name}' },
   ok: { hi: 'ठीक है', en: 'OK' },
   editSetup: { hi: 'परिवार की जानकारी बदलें', en: 'Edit family setup' },
+  // Chemist's rules (G5, G11, G12)
+  warn_no_alcohol: { hi: 'शराब मना', en: 'No alcohol' },
+  warn_complete_course: { hi: 'पूरा कोर्स लेना है', en: 'Complete the course' },
+  notedBy: { hi: '{who} ने लिखा', en: 'Noted by {who}' },
+  takenLate: { hi: 'देर से ली, {time}', en: 'Taken late, {time}' },
   unverified: { hi: 'वेरिफ़ाइड नहीं', en: 'Unverified' },
 } satisfies Record<string, Record<UiLang, string>>
 

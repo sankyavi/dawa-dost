@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { LogoMark } from './LogoMark'
 import type { Medicine } from '../../shared/types'
-import { label, purposeShort } from '../conversation/replyBuilder'
+import { label, purposeShort, verifierText } from '../conversation/replyBuilder'
 import { answerYesNo, explain, playRecording, repeatLast, tapMedicine } from '../store/conversation'
 import { ordinal, useT, useUiLang } from '../i18n/strings'
 import { useApp } from '../store/store'
@@ -84,7 +84,13 @@ export function ReplyBubble() {
             {photos.map((m) => (
               <figure key={m.id} className="w-1/2 overflow-hidden rounded-xl bg-card">
                 <MedPhoto med={m} className="aspect-[16/11] w-full" />
-                <figcaption className="px-2 py-1 text-base font-bold">{label(m)}</figcaption>
+                <figcaption className="px-2 py-1 text-base font-bold">
+                  {label(m)}
+                  {/* G11: the alcohol answer shows whose note it is, so it's clearly not the app's advice. */}
+                  {reply.kind === 'refer' && m.warnings?.includes('no_alcohol') && m.verifiedBy && (
+                    <span className="block font-medium text-ink-2">{tr('notedBy', { who: verifierText(m, ui) })}</span>
+                  )}
+                </figcaption>
               </figure>
             ))}
           </div>

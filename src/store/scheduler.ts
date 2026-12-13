@@ -1,11 +1,13 @@
 // Reminder scheduler driven by the demo clock (spec §9).
 import { FOOD_WORDS, MEAL_WORDS, hasAny, normalize } from '../conversation/normalize'
-import { R } from '../conversation/replyBuilder'
+import { R, missedOvernightSms, missedSms } from '../conversation/replyBuilder'
 import type { TemplateLang } from '../conversation/lang'
 import { matchMedicines } from '../conversation/mockInterpret'
+import { missedTexts } from '../domain/missed'
 import { SNOOZE_MS, todayDoses } from '../domain/schedule'
+import { uid } from '../lib/id'
 import { istAt, istParts } from '../domain/time'
-import { tts } from '../providers'
+import { sendSms, tts } from '../providers'
 import { requestRefill } from './conversation'
 import { checkChemistIdle } from './handoff'
 import { addTurn, demoNow, getApp, medicineById, setDemo } from './store'
@@ -45,12 +47,39 @@ export function checkReminders(): void {
   void tts.speak(text, L)
 }
 
+/**
+ * G12: an hour after a dose nobody confirmed, one text to the family (held to breakfast after
+ * bedtime). Only "not confirmed": never anything the patient asked.
+ */
+export async function checkMissedDoses(now = demoNow()): Promise<void> {
+  const s = getApp()
+  if (!s.started) return
+  const texts = missedTexts(s.medicines, now, s.doseLog, s.familyAlerts, s.patient.routine)
+  if (!texts.length) return
+  // Mark first, so a slow SMS can't be sent twice by the next tick.
+  s.set({ familyAlerts: [...s.familyAlerts, ...texts.flatMap((t) => t.doses.map((d) => d.key))].slice(-500) })
+  const { patient } = s
+  for (const t of texts) {
+    const items = t.doses.map((d) => ({ time: d.time, med: medicineById(d.medicineId)! })).filter((x) => x.med)
+    if (!items.length) continue
+    const body = t.overnight ? missedOvernightSms(patient.name, items) : missedSms(patient.name, items)
+    const toLabel = `Family (${patient.caregiver.name || 'not set'})`
+    if (!patient.caregiver.phone) {
+      // L6: nothing is sent; the log says why.
+      getApp().set({ sms: [...getApp().sms, { id: uid(), at: Date.now(), to: '', toLabel, body, provider: 'mock', status: 'failed', error: 'No family phone number in setup' }] })
+      continue
+    }
+    await sendSms(patient.caregiver.phone, body, toLabel)
+  }
+}
+
 let interval: ReturnType<typeof setInterval> | undefined
 export function startScheduler(): void {
   clearInterval(interval)
   interval = setInterval(() => {
     checkChemistIdle()
     checkReminders()
+    void checkMissedDoses()
   }, 1500)
   checkReminders()
 }

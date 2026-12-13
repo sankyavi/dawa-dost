@@ -7,10 +7,11 @@ import { useBlobUrl } from '../lib/useBlobUrl'
 import { useRealStt } from '../providers'
 import { SAMPLE_CHEMIST_NOTES, sampleNoteFor } from '../providers/llm/mock'
 import { mergeNote, transcribeNote } from '../store/chemist'
+import { getApp } from '../store/store'
 import { Waveform } from './Waveform'
 
 const FIELD_LABEL: Record<DiffField, string> = {
-  strength: 'Strength', dose: 'Dose', times: 'Times', food: 'Food', purpose: 'Purpose',
+  strength: 'Strength', dose: 'Dose', times: 'Times', clock: 'Time', food: 'Food', mealGap: 'Food gap', separateFrom: 'Keep apart from', warnings: 'Warning', purpose: 'Purpose',
   durationDays: 'Duration', nicknames: 'Nicknames', tablet: 'Tablet look', strip: 'Strip look',
 }
 
@@ -66,7 +67,7 @@ export function VoiceNote({ card, onApply }: { card: Medicine; onApply: (next: M
     setStage('diff')
   }
   const apply = () => {
-    const next = applyChanges(card, patch, changes.filter((c) => accepted.has(c.field)))
+    const next = applyChanges(card, patch, changes.filter((c) => accepted.has(c.field)), getApp().patient.routine)
     onApply({ ...next, recording: audioKey ?? next.recording, recordingTranscript: transcript, recordingIsSample: !audioKey })
     setStage('idle')
   }

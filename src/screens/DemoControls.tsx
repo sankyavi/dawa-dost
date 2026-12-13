@@ -40,7 +40,8 @@ export function DemoControls() {
           <p className="text-ink-2">Demo time (IST)</p>
           <p className="font-display text-5xl font-extrabold tabular-nums">{formatClock(now, 'en')}</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            {['08:30', '14:00', '20:30'].map((t) => (
+            {/* The demo script's stops: scene 4 (7:20), 5 (18:00), 6 (20:30 reminder, 21:30 family text). */}
+            {['07:20', '18:00', '20:30', '21:30'].map((t) => (
               <button key={t} onClick={() => jumpDemoTo(t)} className="min-h-14 rounded-xl border-2 border-accent font-bold text-accent">
                 Jump to {t}
               </button>

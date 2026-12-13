@@ -34,7 +34,14 @@ const Body = z.discriminatedUnion('op', [
     }),
   }),
   z.object({ op: z.literal('extract'), payload: z.object({ imageBase64: z.string().max(MAX_BODY) }) }),
-  z.object({ op: z.literal('merge'), payload: z.object({ card: Med, transcript: z.string().max(3000) }) }),
+  z.object({
+    op: z.literal('merge'),
+    payload: z.object({
+      card: Med,
+      transcript: z.string().max(3000),
+      others: z.array(z.object({ name: z.string().max(100), purpose: z.string().max(200), nicknames: z.array(z.string().max(100)).max(20) })).max(30).optional(),
+    }),
+  }),
   z.object({ op: z.literal('explain'), payload: z.object({ med: Med, lang: z.string().max(5) }) }),
 ])
 
@@ -68,7 +75,8 @@ export async function POST(request: Request): Promise<Response> {
       }
       case 'merge': {
         const card = body.payload.card as unknown as Medicine
-        const o = await structured({ schema: MergeOut, system: MERGE_SYSTEM, text: mergeUserContent(card, body.payload.transcript), mode: 'careful' })
+        const others = body.payload.others ?? []
+        const o = await structured({ schema: MergeOut, system: MERGE_SYSTEM, text: mergeUserContent(card, body.payload.transcript, others), mode: 'careful' })
         const patch: Partial<Medicine> = {}
         if (o.strength) patch.strength = o.strength
         if (o.dose) patch.dose = o.dose
@@ -78,6 +86,17 @@ export async function POST(request: Request): Promise<Response> {
         if (o.durationDays) patch.durationDays = o.durationDays
         if (o.nicknames?.length) patch.nicknames = o.nicknames
         if (o.tablet || o.strip) patch.appearance = { tablet: o.tablet ?? card.appearance.tablet, strip: o.strip ?? card.appearance.strip }
+        // Rules: only well-formed values, and only medicines that exist. The chemist still accepts each one.
+        const slots = new Set(patch.times ?? card.times)
+        const clock = Object.fromEntries((o.clockTimes ?? []).filter((c) => slots.has(c.slot) && /^([01]\d|2[0-3]):[0-5]\d$/.test(c.time)).map((c) => [c.slot, c.time]))
+        if (Object.keys(clock).length) patch.clock = clock
+        if (o.mealGapMin && o.mealGapMin >= 5 && o.mealGapMin <= 120) patch.mealGapMin = o.mealGapMin
+        const known = new Map(others.map((x) => [x.name.trim().toLowerCase(), x.name]))
+        const apart = (o.separateFrom ?? [])
+          .filter((x) => known.has(x.name.trim().toLowerCase()) && x.hours >= 1 && x.hours <= 12)
+          .map((x) => ({ name: known.get(x.name.trim().toLowerCase())!, hours: Math.round(x.hours) }))
+        if (apart.length) patch.separateFrom = apart
+        if (o.warnings?.length) patch.warnings = [...new Set(o.warnings)]
         return json(patch)
       }
       case 'explain': {

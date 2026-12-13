@@ -63,9 +63,13 @@ describe('family setup', () => {
   it('A8 changing setup later keeps medicines verified', () => {
     loadDemoPatient()
     const before = getApp().medicines
-    completeSetup({ ...getApp().patient, routine: { breakfast: '06:30', lunch: '13:00', dinner: '20:00', sleep: '22:00' } })
-    expect(getApp().medicines).toBe(before)
-    expect(getApp().patient.routine?.breakfast).toBe('06:30')
+    completeSetup({ ...getApp().patient, routine: { breakfast: '08:00', lunch: '13:00', dinner: '20:00', sleep: '22:00' } })
+    const after = getApp().medicines
+    expect(after.map((m) => [m.id, m.status, m.verifiedBy])).toEqual(before.map((m) => [m.id, m.status, m.verifiedBy]))
+    // Meal-linked times move; the chemist's exact 6:30 for Thyronorm does not.
+    expect(after.find((m) => m.name === 'Metformin')!.schedule).toEqual(['08:00', '20:00'])
+    expect(after.find((m) => m.name === 'Calcium + D3')!.schedule).toEqual(['13:00'])
+    expect(after.find((m) => m.name === 'Thyronorm')!.schedule).toEqual(['06:30'])
   })
 
   it('A3 a blank chemist is filled in at the first Verify', () => {
@@ -118,7 +122,7 @@ describe('hand-off to the chemist', () => {
   it('B8 a reminder due in chemist mode is held until hand-back', async () => {
     loadDemoPatient()
     getApp().set({ started: true })
-    at('08:31')
+    at('07:01')
     H.startChemistSession()
     checkReminders()
     expect(getApp().reminder).toBeUndefined()
@@ -197,14 +201,14 @@ describe('hand back to the patient', () => {
     const id = getApp().medicines.find((m) => m.name === 'Metformin')!.id
     const met = (when: number) => todayDoses(getApp().medicines, when, {}).filter((d) => d.medicineId === id).map((d) => d.time)
     expect(met(istAt('2026-12-14', '13:05'))).toEqual(['20:30'])
-    expect(met(istAt('2026-12-15', '09:00'))).toEqual(['08:30', '20:30'])
+    expect(met(istAt('2026-12-15', '09:00'))).toEqual(['07:00', '20:30'])
   })
 
   it('Load demo patient: today\'s doses all count', async () => {
     const { todayDoses } = await import('../domain/schedule')
     loadDemoPatient() // resets the demo clock to now
     const now = istAt(new Date(Date.now() + 19_800_000).toISOString().slice(0, 10), '09:00')
-    expect(todayDoses(getApp().medicines, now, {}).some((d) => d.time === '08:30')).toBe(true)
+    expect(todayDoses(getApp().medicines, now, {}).map((d) => d.time)).toEqual(['06:30', '07:00', '13:30', '20:30'])
   })
 
   it('F4 after hand-back no session is left to reopen', async () => {

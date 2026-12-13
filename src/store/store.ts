@@ -15,6 +15,7 @@ import type { SttErrorKind } from '../providers/stt/errors'
 import type { DraftCard } from '../domain/chemist'
 import { blankPatient, demoPatient, visit1Medicines } from '../domain/demo'
 import { istAt, istIso, istParts } from '../domain/time'
+import { deriveSchedule } from '../domain/schedule'
 
 export type Role = 'patient' | 'chemist'
 export type PatientTab = 'home' | 'history'
@@ -49,6 +50,8 @@ interface Persisted {
   medicines: Medicine[]
   drafts: Draft[]
   doseLog: Record<string, DoseLogEntry>
+  /** Dose keys the family was already texted about (G12): one text per dose, ever. */
+  familyAlerts: string[]
   /** Meals she said she ate, by IST date: "2026-12-13" → { breakfast: epoch ms }. */
   meals: Record<string, Partial<Record<Meal, number>>>
   turns: Turn[]
@@ -107,6 +110,7 @@ function freshPersisted(): Persisted {
     drafts: [],
     doseLog: {},
     meals: {},
+    familyAlerts: [],
     turns: [],
     sms: [],
     demo: { offsetMs: 0, mockStt: true, mockUtterance: '', forceMockLlm: false },
@@ -162,7 +166,7 @@ export function setDemo(p: Partial<DemoSettings>): void {
 // ---------- Persistence (IndexedDB) ----------
 const KEY = 'dawadost:v1'
 export const PERSISTED_KEYS: (keyof Persisted)[] = [
-  'setupDone', 'patient', 'medicines', 'drafts', 'doseLog', 'meals', 'turns', 'sms', 'demo', 'disclaimerSpoken', 'remindedKeys', 'textScale',
+  'setupDone', 'patient', 'medicines', 'drafts', 'doseLog', 'meals', 'familyAlerts', 'turns', 'sms', 'demo', 'disclaimerSpoken', 'remindedKeys', 'textScale',
 ]
 
 export async function hydrate(): Promise<void> {
@@ -212,7 +216,17 @@ export function resetDemoData(): void {
 
 /** The family finished the setup form. */
 export function completeSetup(patient: Patient): void {
-  getApp().set({ patient, setupDone: true, ...CLEARED, started: getApp().started })
+  // New meal times move meal-linked reminders (A8); medicines stay verified.
+  const s = getApp()
+  const moved = <M extends Medicine>(m: M): M => ({ ...m, schedule: deriveSchedule(m, patient.routine) })
+  const sameRoutine = JSON.stringify(s.patient.routine) === JSON.stringify(patient.routine)
+  s.set({
+    patient,
+    setupDone: true,
+    ...(sameRoutine ? {} : { medicines: s.medicines.map(moved), drafts: s.drafts.map(moved) }),
+    ...CLEARED,
+    started: s.started,
+  })
 }
 
 /** Skip setup and the chemist scene: Kamla Devi with visit 1 already verified by Ramesh. */
@@ -227,7 +241,7 @@ export function loadDemoPatient(): void {
     ...CLEARED,
     setupDone: true,
     patient,
-    medicines: visit1Medicines(istIso(Date.now() - 86_400_000)), // the demo clock is reset to now; verified yesterday: today's doses all count
+    medicines: visit1Medicines(istIso(Date.now() - 86_400_000), patient.routine), // the demo clock is reset to now; verified yesterday: today's doses all count
     demo: { ...fresh.demo, mockStt: demo.mockStt, forceMockLlm: demo.forceMockLlm },
   })
 }

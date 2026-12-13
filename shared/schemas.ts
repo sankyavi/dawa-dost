@@ -8,7 +8,7 @@ export const InterpretationSchema = z.object({
   intent: z.enum([
     'dose_timing', 'what_now', 'purpose', 'replay_recording', 'simple_explanation',
     'mark_taken', 'snooze', 'finished', 'yes', 'no', 'choose_option',
-    'out_of_scope', 'emergency', 'meal_done', 'ate_unclear', 'unclear',
+    'out_of_scope', 'emergency', 'meal_done', 'ate_unclear', 'alcohol', 'unclear',
   ]),
   language: z.union([LangSchema, z.literal('unknown')]),
   languageConfidence: z.number().min(0).max(1),
@@ -42,4 +42,8 @@ export const MergeSchema = z.object({
   durationDays: z.number().int().positive().optional(),
   nicknames: z.array(z.string()).optional(),
   appearance: z.object({ tablet: z.string(), strip: z.string() }).partial().optional(),
+  clock: z.partialRecord(TimeOfDaySchema, z.string().regex(/^\d{2}:\d{2}$/)).optional(),
+  mealGapMin: z.number().int().min(5).max(120).optional(),
+  separateFrom: z.array(z.object({ name: z.string(), hours: z.number().min(1).max(12) })).optional(),
+  warnings: z.array(z.enum(['no_alcohol', 'complete_course'])).optional(),
 })

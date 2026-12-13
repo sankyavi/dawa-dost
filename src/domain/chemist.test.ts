@@ -40,8 +40,10 @@ describe('chemist flow', () => {
     const next = applyChanges(card, patch, changes)
     expect(next.food).toBe('before')
     expect(next.appearance).toEqual({ tablet: 'yellow oval', strip: 'blue strip' })
-    expect(next.needsReview).toEqual([])
-    expect(canVerify(next, 'Ramesh').ok).toBe(true)
+    // C11: "khali pet" with no minutes: the gap is still to fill before Verify.
+    expect(next.needsReview).toEqual(['mealGap'])
+    expect(canVerify(next, 'Ramesh').ok).toBe(false)
+    expect(canVerify({ ...next, mealGapMin: 30, needsReview: [] }, 'Ramesh').ok).toBe(true)
   })
 
   it('rejected changes are not applied', () => {
@@ -77,7 +79,8 @@ describe('demo script prescriptions and notes (G14)', () => {
     const cards = ex.map((e, i) => draftFromExtraction(e, [], `d${i}`))
     expect(cards.map((c) => `${c.name} ${c.strength}`)).toEqual(['Thyronorm 50mcg', 'Metformin 500mg', 'Calcium + D3 500mg'])
     expect(cards.every((c) => c.status === 'unverified' && !c.linkedMedicineId)).toBe(true)
-    expect(cards[0]!.needsReview).toEqual(['food'])
+    // C11: empty stomach read, but no gap: food and minutes are both red.
+    expect(cards[0]!.needsReview).toEqual(['food', 'mealGap'])
     expect(canVerify(cards[0]!, 'Ramesh').ok).toBe(false)
   })
 
@@ -90,13 +93,21 @@ describe('demo script prescriptions and notes (G14)', () => {
   it('scene 2.4 the Thyronorm note sets empty stomach and nickname "thyroid wali", not "calcium wali"', async () => {
     const { MOCK_EXTRACTIONS } = await import('./demo')
     const card = draftFromExtraction(MOCK_EXTRACTIONS.visit1[0]!, [], 't')
-    const patch = mockMerge(card, sampleNoteFor('Thyronorm'))
+    const others = [{ name: 'Metformin', purpose: 'sugar', nicknames: [] }, { name: 'Calcium + D3', purpose: 'calcium', nicknames: [] }]
+    const patch = mockMerge(card, sampleNoteFor('Thyronorm'), others)
     expect(patch.food).toBe('before')
     expect(patch.times).toEqual(['morning'])
     expect(patch.nicknames).toEqual(['thyroid wali'])
     expect(patch.purpose).toBe('thyroid')
-    const next = applyChanges(card, patch, diffMedicine(card, patch))
+    // G5 / D2 / D3: 6:30, 30 min before breakfast, 4 hours apart from Calcium + D3
+    expect(patch.clock).toEqual({ morning: '06:30' })
+    expect(patch.mealGapMin).toBe(30)
+    expect(patch.separateFrom).toEqual([{ name: 'Calcium + D3', hours: 4 }])
+    const changes = diffMedicine(card, patch)
+    expect(changes.map((c) => c.field)).toEqual(expect.arrayContaining(['clock', 'food', 'mealGap', 'separateFrom', 'nicknames']))
+    const next = applyChanges(card, patch, changes, { breakfast: '07:00', lunch: '13:30', dinner: '20:30', sleep: '22:00' })
     expect(next.needsReview).toEqual([])
+    expect(next.schedule).toEqual(['06:30'])
     expect(canVerify(next, 'Ramesh').ok).toBe(true)
   })
 

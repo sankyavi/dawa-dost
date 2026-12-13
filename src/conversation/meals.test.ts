@@ -45,7 +45,7 @@ describe('G7 meals are not doses', () => {
   })
 
   it('H4 with nothing due after food, says so and marks nothing', async () => {
-    const s = session('16:00', {}, { 'calcium-d3@2026-12-14T14:00': { status: 'taken', at: istAt(DATE, '14:05') } })
+    const s = session('16:00', {}, { 'calcium-d3@2026-12-14T13:30': { status: 'taken', at: istAt(DATE, '13:35') } })
     const r = await s.say('Khana kha liya')
     expect(marked(r)).toEqual([])
     expect(r.reply.text).toContain('कोई दवा बाकी नहीं')
