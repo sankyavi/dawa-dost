@@ -1,6 +1,6 @@
 // Every dose / timing sentence is composed HERE from verified record fields.
 // The LLM never writes dose or timing text (spec §7.3).
-import type { DoseEvent, Food, Medicine, TimeOfDay, VerifierRole } from '../../shared/types'
+import type { DoseEvent, Food, Meal, Medicine, TimeOfDay, VerifierRole } from '../../shared/types'
 import { hhmm } from '../domain/time'
 import type { TemplateLang } from './lang'
 import { COLORS, PURPOSES, SHAPES, canonicalOf, normalize } from './normalize'
@@ -56,6 +56,8 @@ const PURPOSE_TEXT: Record<string, { hi: string; en: string; hiWali: string; enF
   cholesterol: { hi: 'कोलेस्ट्रॉल', en: 'cholesterol', hiWali: 'कोलेस्ट्रॉल वाली', enFor: 'for cholesterol' },
   acidity: { hi: 'एसिडिटी', en: 'acidity', hiWali: 'एसिडिटी वाली', enFor: 'for acidity' },
   thyroid: { hi: 'थायराइड', en: 'thyroid', hiWali: 'थायराइड वाली', enFor: 'for thyroid' },
+  calcium: { hi: 'कैल्शियम (हड्डियों)', en: 'calcium (bones)', hiWali: 'कैल्शियम वाली', enFor: 'for calcium' },
+  infection: { hi: 'इन्फेक्शन', en: 'the infection', hiWali: 'इन्फेक्शन वाली', enFor: 'for the infection' },
 }
 
 function purposeInfo(m: Medicine) {
@@ -97,6 +99,12 @@ export function verifierText(m: Medicine, lang: T): string {
   if (!m.verifiedBy) return ''
   const r = ROLE[m.verifiedBy.role][lang]
   return r ? `${r} ${m.verifiedBy.name}` : m.verifiedBy.name
+}
+
+const MEAL: Record<Meal, Record<T, string>> = {
+  breakfast: { hi: 'नाश्ता', en: 'breakfast' },
+  lunch: { hi: 'दोपहर का खाना', en: 'lunch' },
+  dinner: { hi: 'रात का खाना', en: 'dinner' },
 }
 
 const ORD: Record<T, string[]> = {
@@ -195,6 +203,25 @@ export const R = {
     return lang === 'hi'
       ? 'माफ़ कीजिए। अपनी दवा की फ़ोटो पर टैप कीजिए, या लिखकर पूछिए।'
       : "Sorry. Tap your medicine's photo, or type your question."
+  },
+  /** After a meal: the after-food medicines now open, as fixed sentences from the record. */
+  mealThenTake(ms: Medicine[], lang: T): string {
+    const parts = ms.map((m) => {
+      const food = FOOD[m.food][lang]
+      return lang === 'hi' ? `${label(m)} लीजिए: ${doseText(m.dose, 'hi')}${food ? `, ${food}` : ''}` : `take ${label(m)}: ${m.dose}${food ? `, ${food}` : ''}`
+    })
+    return lang === 'hi' ? `ठीक है। अब ${parts.join('; ')}।` : `Okay. Now ${parts.join('; ')}.`
+  },
+  mealNoted(meal: Meal, lang: T): string {
+    return lang === 'hi'
+      ? `ठीक है, ${MEAL[meal].hi} नोट कर लिया। अभी खाने के बाद की कोई दवा बाकी नहीं है।`
+      : `Okay, noted your ${MEAL[meal].en}. No after-food medicine is due now.`
+  },
+  askAteWhat(lang: T): string {
+    return lang === 'hi' ? 'खाना या दवा?' : 'Your meal, or your medicine?'
+  },
+  askMealDone(meal: Meal, lang: T): string {
+    return lang === 'hi' ? `${MEAL[meal].hi} हो गया?` : `Have you had ${MEAL[meal].en}?`
   },
   refer(lang: T): string {
     return lang === 'hi' ? 'यह अपने डॉक्टर या केमिस्ट से पूछिए।' : 'Please ask your doctor or chemist about this.'

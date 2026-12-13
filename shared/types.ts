@@ -5,6 +5,7 @@ export const LANGS: Lang[] = ['hi', 'en', 'kn', 'ta', 'te']
 export type VerifierRole = 'doctor' | 'chemist' | 'caregiver'
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night'
 export type Food = 'before' | 'after' | 'with' | 'any'
+export type Meal = 'breakfast' | 'lunch' | 'dinner'
 
 export interface Medicine {
   id: string
@@ -90,6 +91,8 @@ export type Intent =
   | 'choose_option'
   | 'out_of_scope'
   | 'emergency'
+  | 'meal_done' // "nashta kar liya": a meal, never a dose
+  | 'ate_unclear' // "maine kha liya" alone: food or medicine?
   | 'unclear'
 
 export type MatchedOn = 'name' | 'nickname' | 'purpose' | 'appearance'
@@ -103,6 +106,8 @@ export interface Interpretation {
   optionIndex?: number
   /** Extension: "subah ki dawa" → morning. Used by mark_taken. */
   timeOfDay?: TimeOfDay
+  /** meal_done: which meal, if said (else inferred from the clock). */
+  meal?: Meal
 }
 
 export type ConvPhase = 'idle' | 'awaiting_confirmation' | 'awaiting_choice' | 'answered'
@@ -113,6 +118,8 @@ export interface ConvState {
   candidates: string[]
   timeOfDay?: TimeOfDay
   focusMedicineId?: string
+  /** Meal being asked about ("नाश्ता हो गया?"). */
+  meal?: Meal
   failures: number
   /** Language of the ongoing conversation; short replies ("yes", "pehli") keep it. */
   lang?: 'hi' | 'en'

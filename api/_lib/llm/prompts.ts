@@ -11,7 +11,7 @@ const FOOD = z.enum(['before', 'after', 'with', 'any'])
 export const InterpretOut = z.object({
   intent: z.enum([
     'dose_timing', 'what_now', 'purpose', 'replay_recording', 'simple_explanation', 'mark_taken', 'snooze',
-    'finished', 'yes', 'no', 'choose_option', 'out_of_scope', 'emergency', 'unclear',
+    'finished', 'yes', 'no', 'choose_option', 'out_of_scope', 'emergency', 'meal_done', 'ate_unclear', 'unclear',
   ]),
   language: z.enum(['hi', 'en', 'kn', 'ta', 'te', 'unknown']),
   languageConfidence: z.number(),
@@ -19,6 +19,7 @@ export const InterpretOut = z.object({
   matchedOn: z.array(z.enum(['name', 'nickname', 'purpose', 'appearance'])),
   optionIndex: z.number().int().nullable(),
   timeOfDay: TIME.nullable(),
+  meal: z.enum(['breakfast', 'lunch', 'dinner']).nullable(),
 })
 export type InterpretOut = z.infer<typeof InterpretOut>
 
@@ -65,6 +66,8 @@ Intents:
 - replay_recording: wants to hear the chemist's explanation again.
 - simple_explanation: wants it explained in simple words.
 - mark_taken: says they took a medicine or dose ("le li", "kha li", "taken"). Set timeOfDay if they say which dose (subah = morning, dopahar = afternoon, shaam = evening, raat = night).
+- meal_done: they ate a meal, not a medicine ("nashta kar liya", "khana kha liya", "lunch ho gaya"). Set meal (nashta = breakfast, dopahar ka khana / lunch = lunch, raat ka khana / dinner = dinner), else null. Never mark_taken for food.
+- ate_unclear: "kha liya" / "kha li" with no food or medicine named, so it could be either.
 - snooze: later / not now. finished: the medicine ran out (khatam).
 - yes / no: short confirmations ("haan", "ji", "nahi").
 - choose_option: picking one of the options just shown. Ordinals ("pehli", "first") set optionIndex (0-based). Describing one of the shown medicines also counts: put its id in candidateMedicineIds.
@@ -78,7 +81,7 @@ Matching rules:
 - If colour, shape or strip is the ONLY cue, matchedOn must be exactly ["appearance"] and candidates are every medicine with that look.
 - If several cues are given ("red strip wali sugar ki goli"), keep only medicines matching all of them.
 - When phase is awaiting_confirmation, "haan"/"yes" is yes and "nahi"/"no" is no. When phase is awaiting_choice, prefer choose_option.
-- optionIndex and timeOfDay are null unless they apply.
+- optionIndex, timeOfDay and meal are null unless they apply.
 
 language: the language the patient spoke (romanised Hindi/Hinglish counts as "hi"). languageConfidence: 0 to 1.`
 

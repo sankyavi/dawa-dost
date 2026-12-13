@@ -3,6 +3,7 @@ import { get as idbGet, set as idbSet } from 'idb-keyval'
 import type {
   ConvState,
   DoseLogEntry,
+  Meal,
   Medicine,
   Patient,
   ProviderConfig,
@@ -46,6 +47,8 @@ interface Persisted {
   medicines: Medicine[]
   drafts: Draft[]
   doseLog: Record<string, DoseLogEntry>
+  /** Meals she said she ate, by IST date: "2026-12-13" → { breakfast: epoch ms }. */
+  meals: Record<string, Partial<Record<Meal, number>>>
   turns: Turn[]
   sms: SmsMessage[]
   demo: DemoSettings
@@ -86,6 +89,7 @@ function freshPersisted(): Persisted {
     medicines: seedMedicines(),
     drafts: [],
     doseLog: {},
+    meals: {},
     turns: [],
     sms: [],
     demo: { offsetMs: 0, mockStt: true, mockUtterance: '', forceMockLlm: false },
@@ -118,8 +122,10 @@ export function demoNow(): number {
   return Date.now() + getApp().demo.offsetMs
 }
 
-export function jumpDemoTo(hhmm: string): void {
-  const { date } = istParts(demoNow())
+/** Jump the demo clock to a time today, or `days` days ahead. */
+export function jumpDemoTo(hhmm: string, days = 0): void {
+  const today = istParts(demoNow()).date
+  const date = new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
   const target = istAt(date, hhmm)
   setDemo({ offsetMs: target - Date.now() })
   // allow reminders at/after the new time to fire again
@@ -139,7 +145,7 @@ export function setDemo(p: Partial<DemoSettings>): void {
 // ---------- Persistence (IndexedDB) ----------
 const KEY = 'dawadost:v1'
 const PERSISTED_KEYS: (keyof Persisted)[] = [
-  'patient', 'medicines', 'drafts', 'doseLog', 'turns', 'sms', 'demo', 'disclaimerSpoken', 'remindedKeys', 'textScale',
+  'patient', 'medicines', 'drafts', 'doseLog', 'meals', 'turns', 'sms', 'demo', 'disclaimerSpoken', 'remindedKeys', 'textScale',
 ]
 
 export async function hydrate(): Promise<void> {
@@ -184,6 +190,15 @@ export const verifiedMedicines = (s: AppState = getApp()): Medicine[] =>
 
 export const medicineById = (id: string, s: AppState = getApp()): Medicine | undefined =>
   s.medicines.find((m) => m.id === id)
+
+/** Today's logged meals (demo clock). */
+export const todayMeals = (s: AppState = getApp()): Partial<Record<Meal, number>> => s.meals[istParts(demoNow()).date] ?? {}
+
+export function logMeal(meal: Meal): void {
+  const s = getApp()
+  const { date } = istParts(demoNow())
+  s.set({ meals: { ...s.meals, [date]: { ...s.meals[date], [meal]: demoNow() } } })
+}
 
 export function addTurn(turn: Turn): void {
   getApp().set({ turns: [...getApp().turns, turn].slice(-200) })

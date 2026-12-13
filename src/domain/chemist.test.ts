@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MOCK_EXTRACTION, SAMPLE_CHEMIST_NOTES, mockMerge } from '../providers/llm/mock'
+import { MOCK_EXTRACTION, SAMPLE_CHEMIST_NOTES, mockMerge, sampleNoteFor } from '../providers/llm/mock'
 import { applyChanges, canVerify, diffMedicine, draftFromExtraction, upsertMedicine, verifyCard } from './chemist'
 import { seedMedicines } from './seed'
 
@@ -67,5 +67,44 @@ describe('chemist flow', () => {
     const list = upsertMedicine(seedMedicines(), med)
     expect(list).toHaveLength(4)
     expect(list.find((m) => m.id === 'pantoprazole')?.status).toBe('verified')
+  })
+})
+
+describe('demo script prescriptions and notes (G14)', () => {
+  it('C1 visit 1 reads into 3 new unverified cards; Thyronorm food is red', async () => {
+    const { mockLlm } = await import('../providers/llm/mock')
+    const ex = await mockLlm.extractPrescription('', 'visit1')
+    const cards = ex.map((e, i) => draftFromExtraction(e, [], `d${i}`))
+    expect(cards.map((c) => `${c.name} ${c.strength}`)).toEqual(['Thyronorm 50mcg', 'Metformin 500mg', 'Calcium + D3 500mg'])
+    expect(cards.every((c) => c.status === 'unverified' && !c.linkedMedicineId)).toBe(true)
+    expect(cards[0]!.needsReview).toEqual(['food'])
+    expect(canVerify(cards[0]!, 'Ramesh').ok).toBe(false)
+  })
+
+  it('C1 visit 2 is the 3-day antibiotic', async () => {
+    const { mockLlm } = await import('../providers/llm/mock')
+    const [azi] = await mockLlm.extractPrescription('', 'visit2')
+    expect(azi).toMatchObject({ name: 'Azithromycin', times: ['night'], durationDays: 3 })
+  })
+
+  it('scene 2.4 the Thyronorm note sets empty stomach and nickname "thyroid wali", not "calcium wali"', async () => {
+    const { MOCK_EXTRACTIONS } = await import('./demo')
+    const card = draftFromExtraction(MOCK_EXTRACTIONS.visit1[0]!, [], 't')
+    const patch = mockMerge(card, sampleNoteFor('Thyronorm'))
+    expect(patch.food).toBe('before')
+    expect(patch.times).toEqual(['morning'])
+    expect(patch.nicknames).toEqual(['thyroid wali'])
+    expect(patch.purpose).toBe('thyroid')
+    const next = applyChanges(card, patch, diffMedicine(card, patch))
+    expect(next.needsReview).toEqual([])
+    expect(canVerify(next, 'Ramesh').ok).toBe(true)
+  })
+
+  it('D5 "teen din ka course" sets 3 days (scene 7.2)', async () => {
+    const { MOCK_EXTRACTIONS } = await import('./demo')
+    const card = { ...draftFromExtraction(MOCK_EXTRACTIONS.visit2[0]!, [], 'a'), durationDays: undefined }
+    const patch = mockMerge(card, sampleNoteFor('Azithromycin'))
+    expect(patch.durationDays).toBe(3)
+    expect(patch.times).toEqual(['night'])
   })
 })

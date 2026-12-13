@@ -6,14 +6,22 @@ import { putBlob } from '../lib/blobs'
 import { uid } from '../lib/id'
 import { blobToBase64, compressImage } from '../lib/image'
 import { llm, stt, useRealStt } from '../providers'
+import { SAMPLE_LOOKS, type SampleRx } from '../domain/demo'
 import { INITIAL_CONV, demoNow, getApp } from './store'
 
-export async function extractFromImage(file: Blob): Promise<string> {
+export async function extractFromImage(file: Blob, sample?: SampleRx): Promise<string> {
   const img = await compressImage(file, 1600)
   const key = await putBlob(img, 'rx')
-  const extracted = await llm().extractPrescription(await blobToBase64(img))
+  const extracted = await llm().extractPrescription(await blobToBase64(img), sample)
   const existing = getApp().medicines
-  getApp().set({ drafts: extracted.map((ex) => draftFromExtraction(ex, existing, uid())) })
+  const drafts = extracted.map((ex) => draftFromExtraction(ex, existing, uid()))
+  // Demo prescriptions: new cards get the sample strip photo and look; the chemist checks both before verifying.
+  if (sample)
+    for (const d of drafts) {
+      const look = SAMPLE_LOOKS[d.name.trim().toLowerCase()]
+      if (look && !d.photo) Object.assign(d, { photo: look.photo, appearance: { tablet: look.tablet, strip: look.strip } })
+    }
+  getApp().set({ drafts })
   return key
 }
 

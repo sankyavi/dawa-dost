@@ -9,6 +9,7 @@ import { useBlobUrl } from '../lib/useBlobUrl'
 import { discardDraft, extractFromImage, updateDraft, verifyAndSave } from '../store/chemist'
 import { useApp } from '../store/store'
 import type { Medicine } from '../../shared/types'
+import type { SampleRx } from '../domain/demo'
 
 export function Chemist() {
   const tab = useApp((s) => s.chemistTab)
@@ -44,17 +45,17 @@ function Upload({ onVerified }: { onVerified: (m: Medicine) => void }) {
   const [state, setState] = useState<'idle' | 'reading' | 'error'>('idle')
   const rxUrl = useBlobUrl(rxKey)
 
-  const run = async (file: Blob) => {
+  const run = async (file: Blob, sample?: SampleRx) => {
     setState('reading')
     try {
-      setRxKey(await extractFromImage(file))
+      setRxKey(await extractFromImage(file, sample))
       setState('idle')
     } catch (e) {
       console.warn('[DawaDost] extraction failed', e)
       setState('error')
     }
   }
-  const useSample = async () => run(await (await fetch('/demo/prescription.jpg')).blob())
+  const useSample = async (v: SampleRx) => run(await (await fetch(`/demo/prescription-${v}.jpg`)).blob(), v)
 
   return (
     // Tablets: the prescription stays on the left while the cards are checked on the right.
@@ -78,9 +79,14 @@ function Upload({ onVerified }: { onVerified: (m: Medicine) => void }) {
               }}
             />
           </label>
-          <button onClick={() => void useSample()} className="min-h-14 rounded-2xl border-2 border-accent font-bold text-accent-2">
-            Use sample prescription
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={() => void useSample('visit1')} className="min-h-14 rounded-2xl border-2 border-accent px-2 font-bold text-accent-2">
+              Sample: visit 1
+            </button>
+            <button onClick={() => void useSample('visit2')} className="min-h-14 rounded-2xl border-2 border-accent px-2 font-bold text-accent-2">
+              Sample: visit 2
+            </button>
+          </div>
         </div>
         {state === 'reading' && <p className="mt-3 font-bold" aria-live="polite">Reading prescription…</p>}
         {state === 'error' && <p className="mt-3 font-bold text-danger-2">Couldn’t read that photo. Try again in better light.</p>}

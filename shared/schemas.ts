@@ -8,7 +8,7 @@ export const InterpretationSchema = z.object({
   intent: z.enum([
     'dose_timing', 'what_now', 'purpose', 'replay_recording', 'simple_explanation',
     'mark_taken', 'snooze', 'finished', 'yes', 'no', 'choose_option',
-    'out_of_scope', 'emergency', 'unclear',
+    'out_of_scope', 'emergency', 'meal_done', 'ate_unclear', 'unclear',
   ]),
   language: z.union([LangSchema, z.literal('unknown')]),
   languageConfidence: z.number().min(0).max(1),
@@ -16,6 +16,7 @@ export const InterpretationSchema = z.object({
   matchedOn: z.array(z.enum(['name', 'nickname', 'purpose', 'appearance'])),
   optionIndex: z.number().int().min(0).optional(),
   timeOfDay: TimeOfDaySchema.optional(),
+  meal: z.enum(['breakfast', 'lunch', 'dinner']).optional(),
 })
 
 const ReviewableFieldSchema = z.enum(['name', 'strength', 'dose', 'times', 'food', 'durationDays', 'purpose'])

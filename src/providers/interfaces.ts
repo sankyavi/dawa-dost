@@ -18,7 +18,8 @@ export interface SpeechToText {
 }
 
 export interface Llm {
-  extractPrescription(imageBase64: string): Promise<ExtractedMedicine[]>
+  /** `sample`: which demo prescription the image is (mock mode reads it from a table). */
+  extractPrescription(imageBase64: string, sample?: string): Promise<ExtractedMedicine[]>
   mergeVoiceNote(card: Medicine, transcript: string): Promise<Partial<Medicine>>
   interpret(input: InterpretInput): Promise<Interpretation>
   simpleExplanation(med: Medicine, lang: Lang): Promise<string>

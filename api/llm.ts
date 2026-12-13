@@ -114,6 +114,7 @@ async function interpret(structured: Structured, p: InterpretPayload): Promise<I
         matchedOn,
         optionIndex: o.optionIndex ?? undefined,
         timeOfDay: o.timeOfDay ?? undefined,
+        meal: o.meal ?? undefined,
       }
       const v = InterpretationSchema.safeParse(candidate)
       if (v.success) return v.data as Interpretation

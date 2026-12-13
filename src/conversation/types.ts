@@ -1,4 +1,4 @@
-import type { TimeOfDay } from '../../shared/types'
+import type { TimeOfDay, Meal } from '../../shared/types'
 import type { TemplateLang } from './lang'
 
 export type ReplyButton = 'play_recording' | 'simple_explanation' | 'call_chemist'
@@ -32,3 +32,4 @@ export type Effect =
   | { type: 'simple_explanation'; medicineId: string }
   | { type: 'refill'; medicineId: string }
   | { type: 'emergency' }
+  | { type: 'meal'; meal: Meal }

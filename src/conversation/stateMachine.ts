@@ -1,5 +1,7 @@
 // idle → awaiting_confirmation → awaiting_choice → answered
-import type { ConvState, DoseEvent, Intent, Interpretation, Medicine, TimeOfDay } from '../../shared/types'
+import type { ConvState, DoseEvent, Intent, Interpretation, Meal, Medicine, TimeOfDay } from '../../shared/types'
+import { slotForTime } from '../domain/schedule'
+import { hhmm } from '../domain/time'
 import type { TemplateLang } from './lang'
 import { R } from './replyBuilder'
 import type { Effect, Reply, ReplyButton } from './types'
@@ -8,6 +10,9 @@ export interface StepContext {
   medicines: Medicine[] // VERIFIED ONLY
   doses: DoseEvent[] // today's doses (verified), demo clock applied
   lang: TemplateLang
+  /** Meals logged today (epoch ms) and the demo clock; without them no meal questions are asked. */
+  meals?: Partial<Record<Meal, number>>
+  now?: number
 }
 
 export interface StepResult {
@@ -18,6 +23,16 @@ export interface StepResult {
 
 const ANSWER_BUTTONS: ReplyButton[] = ['play_recording', 'simple_explanation']
 const QUESTION_INTENTS: Intent[] = ['dose_timing', 'purpose', 'replay_recording', 'simple_explanation', 'mark_taken', 'finished']
+
+const OPEN: DoseEvent['status'][] = ['due', 'upcoming', 'snoozed', 'unconfirmed']
+const SLOT_MEAL: Record<TimeOfDay, Meal> = { morning: 'breakfast', afternoon: 'lunch', evening: 'dinner', night: 'dinner' }
+const MEAL_SLOTS: Record<Meal, TimeOfDay[]> = { breakfast: ['morning'], lunch: ['afternoon'], dinner: ['evening', 'night'] }
+
+/** Which meal "khana kha liya" means, from the clock (IST). */
+export function mealAt(now: number): Meal {
+  const t = hhmm(now)
+  return t < '11:00' ? 'breakfast' : t < '16:30' ? 'lunch' : 'dinner'
+}
 
 const idle = (lang: TemplateLang, failures = 0): ConvState => ({ phase: 'idle', candidates: [], failures, lang })
 
@@ -63,8 +78,49 @@ export function answer(intent: Intent, ids: string[], ctx: StepContext, timeOfDa
         effects: [{ type: 'refill', medicineId: m.id }],
       }
     case 'dose_timing':
-    default:
+    default: {
+      const meal = mealToAskAbout(m, ctx)
+      if (meal)
+        return {
+          state: { phase: 'awaiting_confirmation', pendingIntent: 'meal_done', meal, candidates: [m.id], failures: 0, focusMedicineId: m.id, lang: L },
+          reply: reply('answer', `${R.doseLine(m, L)} ${R.askMealDone(meal, L)}`, L, { ...base, yesNo: true }),
+          effects: [],
+        }
       return { state: answered, reply: reply('answer', R.doseLine(m, L), L, base), effects: [] }
+    }
+  }
+}
+
+/** An after-food dose due now (or within the hour) whose meal isn't logged yet: ask about the meal. */
+function mealToAskAbout(m: Medicine, ctx: StepContext): Meal | undefined {
+  if (!ctx.meals || ctx.now === undefined || (m.food !== 'after' && m.food !== 'with')) return undefined
+  const now = ctx.now
+  const d = ctx.doses.find(
+    (x) => x.medicineId === m.id && (['due', 'snoozed', 'unconfirmed'].includes(x.status) || (x.status === 'upcoming' && x.scheduledAt - now <= 60 * 60_000)),
+  )
+  const slot = d && slotForTime(d.time)
+  if (!slot) return undefined
+  const meal = SLOT_MEAL[slot]
+  return ctx.meals[meal] ? undefined : meal
+}
+
+/** She ate: log it, then offer the after-food medicines of that meal that are still open. Never marks a dose. */
+function mealDone(meal: Meal, ctx: StepContext): StepResult {
+  const L = ctx.lang
+  const effects = [{ type: 'meal' as const, meal }]
+  const ids = [
+    ...new Set(
+      ctx.doses
+        .filter((d) => OPEN.includes(d.status) && MEAL_SLOTS[meal].includes(slotForTime(d.time)!))
+        .map((d) => d.medicineId),
+    ),
+  ].filter((id) => ['after', 'with'].includes(ctx.medicines.find((x) => x.id === id)?.food ?? ''))
+  const meds = ids.map((id) => ctx.medicines.find((x) => x.id === id)!)
+  if (!meds.length) return { state: idle(L), reply: reply('info', R.mealNoted(meal, L), L), effects }
+  return {
+    state: { phase: 'awaiting_confirmation', pendingIntent: 'mark_taken', candidates: ids, failures: 0, lang: L },
+    reply: reply('answer', R.mealThenTake(meds, L), L, { medicineIds: ids }),
+    effects,
   }
 }
 
@@ -158,8 +214,25 @@ export function step(state: ConvState, it: Interpretation, ctx: StepContext): St
       }
     case 'snooze':
       return { state: idle(L), reply: reply('info', R.okay(L), L), effects: [] }
+    case 'meal_done':
+      return mealDone(it.meal ?? mealAt(ctx.now ?? Date.now()), ctx)
+    case 'ate_unclear':
+      return {
+        state: { phase: 'awaiting_choice', pendingIntent: 'ate_unclear', candidates: [], failures: 0, lang: L },
+        reply: reply('choose', R.askAteWhat(L), L),
+        effects: [],
+      }
   }
 
+  if (state.phase === 'awaiting_confirmation' && state.pendingIntent === 'meal_done') {
+    if (it.intent === 'yes') return mealDone(state.meal ?? mealAt(ctx.now ?? Date.now()), ctx)
+    if (it.intent === 'no') return { state: idle(L), reply: reply('info', R.okay(L), L), effects: [] }
+  }
+  // "Le li" right after being told which medicine to take: those are the ones.
+  if (state.phase === 'awaiting_confirmation' && state.pendingIntent === 'mark_taken' && it.intent === 'mark_taken') {
+    const named = it.candidateMedicineIds.filter((id) => state.candidates.includes(id))
+    if (it.candidateMedicineIds.length === 0 || named.length) return answer('mark_taken', named.length ? named : state.candidates, ctx, state.timeOfDay)
+  }
   if (state.phase === 'awaiting_confirmation' && state.pendingIntent) {
     if (it.intent === 'yes') return answer(state.pendingIntent, state.candidates, ctx, state.timeOfDay)
     if (it.intent === 'no') {

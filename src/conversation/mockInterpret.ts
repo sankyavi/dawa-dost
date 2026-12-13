@@ -1,9 +1,13 @@
 // Deterministic, rule-based interpret(). Used in mock mode and as the offline fallback.
-import type { Interpretation, InterpretInput, Intent, MatchedOn, Medicine, TimeOfDay } from '../../shared/types'
+import type { Interpretation, InterpretInput, Intent, MatchedOn, Meal, Medicine, TimeOfDay } from '../../shared/types'
 import { detectEmergency } from './emergency'
 import { detectLanguage } from './lang'
 import {
+  ATE_WORDS,
   COLORS,
+  FOOD_WORDS,
+  MEAL_WORDS,
+  MED_WORDS,
   NAME_VARIANTS,
   PURPOSES,
   SHAPES,
@@ -169,6 +173,20 @@ export function timeOfDayIn(transcript: string): TimeOfDay | undefined {
   return best?.t
 }
 
+/** Only "kha" verbs are ambiguous on their own ("le li" is always a medicine). */
+const KHA = ['kha liya', 'kha li', 'kha lee', 'khaa liya', 'kha chuki', 'kha chuka', 'खा लिया', 'खा ली', 'खा चुकी']
+const TOOK_MED = ['le li', 'le liya', 'le lee', 'ले ली', 'ले लिया', 'took', 'taken']
+
+export function mealIn(text: string): Meal | 'food' | undefined {
+  for (const [meal, syns] of Object.entries(MEAL_WORDS) as [Meal, string[]][]) if (hasAny(text, syns)) return meal
+  return hasAny(text, FOOD_WORDS) ? 'food' : undefined
+}
+
+/** "nashta kar liya", "khana kha liya": a meal, never a dose. */
+export function isMealDone(text: string, matchedMedicine: boolean): boolean {
+  return !!mealIn(text) && hasAny(text, ATE_WORDS) && !matchedMedicine && !hasAny(text, MED_WORDS) && !hasAny(text, TOOK_MED)
+}
+
 function ordinalIn(text: string): number | undefined {
   for (const [idx, syns] of ORDINALS) if (hasAny(text, syns)) return idx
   return undefined
@@ -202,6 +220,11 @@ export function mockInterpret(input: InterpretInput): Interpretation {
   if (awaiting && isShort(text)) {
     const ord = ordinalIn(text)
     if (input.state.phase === 'awaiting_choice' && ord !== undefined) return result('choose_option', { optionIndex: ord })
+    if (input.state.pendingIntent === 'ate_unclear') {
+      if (hasAny(text, MED_WORDS) || hasAny(text, TOOK_MED)) return result('mark_taken')
+      const meal = mealIn(text)
+      if (meal) return result('meal_done', meal === 'food' ? {} : { meal })
+    }
     if (match.ids.length === 0) {
       if (hasAny(text, NO)) return result('no')
       if (hasAny(text, YES)) return result('yes')
@@ -209,6 +232,11 @@ export function mockInterpret(input: InterpretInput): Interpretation {
   }
 
   if (hasAny(text, OUT_OF_SCOPE)) return result('out_of_scope', meds)
+  if (isMealDone(text, match.ids.length > 0)) {
+    const meal = mealIn(text)
+    return result('meal_done', meal && meal !== 'food' ? { meal } : {})
+  }
+  if (hasAny(text, KHA) && match.ids.length === 0 && !hasAny(text, MED_WORDS) && !hasAny(text, TOOK_MED)) return result('ate_unclear')
   if (hasAny(text, REPLAY)) return result('replay_recording', meds)
   if (hasAny(text, SIMPLE)) return result('simple_explanation', meds)
   if (hasAny(text, FINISHED)) return result('finished', meds)

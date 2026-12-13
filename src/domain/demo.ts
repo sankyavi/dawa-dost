@@ -1,0 +1,35 @@
+// Demo data for the team's demo script: the two sample prescriptions and the medicines they hold.
+import type { ExtractedMedicine, Medicine } from '../../shared/types'
+import { draftFromExtraction, verifyCard } from './chemist'
+
+export type SampleRx = 'visit1' | 'visit2'
+
+/** What the mock reads from /public/demo/prescription-<visit>.jpg. Thyronorm's food line is flagged for the chemist. */
+export const MOCK_EXTRACTIONS: Record<SampleRx, ExtractedMedicine[]> = {
+  visit1: [
+    { name: 'Thyronorm', strength: '50mcg', dose: '1 tablet', times: ['morning'], food: 'before', purpose: 'thyroid', durationDays: 30, needsReview: ['food'] },
+    { name: 'Metformin', strength: '500mg', dose: '1 tablet', times: ['morning', 'evening'], food: 'after', purpose: 'sugar', durationDays: 30, needsReview: [] },
+    { name: 'Calcium + D3', strength: '500mg', dose: '1 tablet', times: ['afternoon'], food: 'after', purpose: 'calcium', durationDays: 30, needsReview: [] },
+  ],
+  visit2: [
+    { name: 'Azithromycin', strength: '500mg', dose: '1 tablet', times: ['night'], food: 'after', purpose: 'infection', durationDays: 3, needsReview: [] },
+  ],
+}
+
+/** Strip photo and look for the sample medicines (the chemist still checks them on the card). */
+export const SAMPLE_LOOKS: Record<string, { photo: string; tablet: string; strip: string }> = {
+  thyronorm: { photo: '/demo/meds/thyronorm.svg', tablet: 'small white round', strip: 'blue strip' },
+  metformin: { photo: '/demo/meds/metformin.svg', tablet: 'white round', strip: 'red strip' },
+  'calcium + d3': { photo: '/demo/meds/calcium-d3.svg', tablet: 'big white oval', strip: 'silver strip' },
+  azithromycin: { photo: '/demo/meds/azithromycin.svg', tablet: 'white oval', strip: 'orange strip' },
+}
+
+/** Visit 1 as verified by chemist Ramesh, with sample photos: the "Load demo patient" medicines. */
+export function visit1Medicines(at = '2026-12-13T11:00:00+05:30'): Medicine[] {
+  return MOCK_EXTRACTIONS.visit1.map((ex) => {
+    const id = ex.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '')
+    const look = SAMPLE_LOOKS[ex.name.toLowerCase()]!
+    const card = { ...draftFromExtraction(ex, [], id), photo: look.photo, appearance: { tablet: look.tablet, strip: look.strip }, needsReview: [] }
+    return verifyCard(card, 'chemist', 'Ramesh', at)
+  })
+}

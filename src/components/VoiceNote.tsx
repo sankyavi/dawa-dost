@@ -5,7 +5,7 @@ import { applyChanges, diffMedicine, type DiffField, type FieldChange } from '..
 import { putBlob } from '../lib/blobs'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { useRealStt } from '../providers'
-import { SAMPLE_CHEMIST_NOTES } from '../providers/llm/mock'
+import { SAMPLE_CHEMIST_NOTES, sampleNoteFor } from '../providers/llm/mock'
 import { mergeNote, transcribeNote } from '../store/chemist'
 import { Waveform } from './Waveform'
 
@@ -22,7 +22,7 @@ export function VoiceNote({ card, onApply }: { card: Medicine; onApply: (next: M
   const [audioKey, setAudioKey] = useState<string | undefined>()
   const [transcript, setTranscript] = useState('')
   const [provider, setProvider] = useState('')
-  const [sample, setSample] = useState(SAMPLE_CHEMIST_NOTES[0]!)
+  const [sample, setSample] = useState(() => sampleNoteFor(card.name))
   const [patch, setPatch] = useState<Partial<Medicine>>({})
   const [changes, setChanges] = useState<FieldChange[]>([])
   const [accepted, setAccepted] = useState<Set<DiffField>>(new Set())

@@ -1,5 +1,5 @@
 // Reminder scheduler driven by the demo clock (spec §9).
-import { hasAny, normalize } from '../conversation/normalize'
+import { FOOD_WORDS, MEAL_WORDS, hasAny, normalize } from '../conversation/normalize'
 import { R } from '../conversation/replyBuilder'
 import type { TemplateLang } from '../conversation/lang'
 import { matchMedicines } from '../conversation/mockInterpret'
@@ -125,6 +125,8 @@ export async function handleReminderReply(text: string): Promise<boolean> {
     }
     return false
   }
+  // "Nashta kar liya" / "khana kha liya" is a meal, not this dose: let the conversation handle it.
+  if (hasAny(t, [...FOOD_WORDS, ...Object.values(MEAL_WORDS).flat()])) return false
   if (hasAny(t, TAKEN)) {
     reminderTaken()
     return true

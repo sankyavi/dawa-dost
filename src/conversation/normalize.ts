@@ -54,7 +54,9 @@ export const PURPOSES: Record<string, string[]> = {
   bp: ['bp', 'b p', 'blood pressure', 'pressure', 'bi pi', 'बीपी', 'बी पी', 'ब्लड प्रेशर', 'प्रेशर', 'रक्तचाप', 'hypertension'],
   cholesterol: ['cholesterol', 'cholestrol', 'colestrol', 'cholestrol', 'कोलेस्ट्रॉल', 'कोलेस्ट्रोल', 'कोलेस्ट्राल', 'कॉलेस्ट्रॉल', 'कोलेस्टेरोल'],
   acidity: ['acidity', 'gas', 'acid', 'एसिडिटी', 'गैस', 'तेजाब'],
-  thyroid: ['thyroid', 'थायराइड'],
+  thyroid: ['thyroid', 'thyroied', 'thairoid', 'थायराइड', 'थाइरॉइड'],
+  calcium: ['calcium', 'kalcium', 'कैल्शियम', 'haddi', 'हड्डी', 'bones', 'vitamin d'],
+  infection: ['infection', 'antibiotic', 'khansi', 'khaansi', 'खांसी', 'खाँसी', 'cough', 'इन्फेक्शन'],
   pain: ['pain killer', 'painkiller', 'dard ki', 'दर्द की'],
 }
 
@@ -87,6 +89,23 @@ export const TIMES_OF_DAY: Record<'morning' | 'afternoon' | 'evening' | 'night',
   evening: ['shaam', 'sham', 'evening', 'शाम'],
   night: ['raat', 'rat', 'night', 'dinner', 'sone se pehle', 'रात', 'सोने से पहले'],
 }
+
+/** Meals the patient may say she has eaten. */
+export const MEAL_WORDS: Record<'breakfast' | 'lunch' | 'dinner', string[]> = {
+  breakfast: ['nashta', 'naashta', 'nashte', 'breakfast', 'नाश्ता', 'नाश्ते'],
+  lunch: ['lunch', 'dopahar ka khana', 'दोपहर का खाना'],
+  dinner: ['dinner', 'raat ka khana', 'रात का खाना'],
+}
+/** Food in general (which meal comes from the clock). */
+export const FOOD_WORDS = ['khana', 'khaana', 'खाना', 'roti', 'रोटी', 'meal', 'food', 'chai nashta']
+/** "I ate / it's done" verbs. On their own they could mean food or a medicine. */
+export const ATE_WORDS = [
+  'kha liya', 'kha li', 'kha lee', 'khaa liya', 'kha chuki', 'kha chuka', 'खा लिया', 'खा ली', 'खा चुकी',
+  'kar liya', 'kar li', 'kar chuki', 'कर लिया', 'कर ली', 'ho gaya', 'ho gayi', 'हो गया', 'हो गई', 'हो गयी',
+  'ate', 'eaten', 'had my', 'had breakfast', 'had lunch', 'had dinner', 'done',
+]
+/** Words that make it about a medicine, not food. */
+export const MED_WORDS = ['dawa', 'dawai', 'davai', 'goli', 'gooli', 'tablet', 'tab', 'medicine', 'capsule', 'दवा', 'दवाई', 'गोली', 'कैप्सूल']
 
 /** Devanagari spellings of common medicine names (STT may return either script). */
 export const NAME_VARIANTS: Record<string, string[]> = {

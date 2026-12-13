@@ -1,4 +1,4 @@
-import { FOLLOW_UPS, SCRIPTED_UTTERANCES } from '../conversation/utterances'
+import { DEMO_SCRIPT, FOLLOW_UPS, SCRIPTED_UTTERANCES } from '../conversation/utterances'
 import { formatClock } from '../conversation/replyBuilder'
 import { go } from '../lib/route'
 import { useNow } from '../lib/useNow'
@@ -47,6 +47,12 @@ export function DemoControls() {
             <button onClick={() => shiftDemo(15 * 60_000)} className="min-h-14 rounded-xl border-2 border-accent font-bold text-accent">
               +15 min
             </button>
+            <button onClick={() => jumpDemoTo('06:30', 1)} className="min-h-14 rounded-xl border-2 border-accent font-bold text-accent">
+              Tomorrow 6:30
+            </button>
+            <button onClick={() => shiftDemo(86_400_000)} className="min-h-14 rounded-xl border-2 border-accent font-bold text-accent">
+              Next day
+            </button>
             <button onClick={() => setDemo({ offsetMs: 0 })} className="min-h-14 rounded-xl border-2 border-line font-bold text-ink-2">
               Real time
             </button>
@@ -76,7 +82,12 @@ export function DemoControls() {
             onChange={(e) => setDemo({ mockUtterance: e.target.value })}
           >
             <option value="">— choose —</option>
-            <optgroup label="Scripted">
+            <optgroup label="Team demo script">
+              {DEMO_SCRIPT.map((u, i) => (
+                <option key={`d${i}`} value={u.text}>{u.scene}. {u.text}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Earlier lines">
               {SCRIPTED_UTTERANCES.map((u) => (
                 <option key={u.id} value={u.text}>{u.id}. {u.text}</option>
               ))}

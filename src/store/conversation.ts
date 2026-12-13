@@ -12,7 +12,7 @@ import { getBlob, isUrl } from '../lib/blobs'
 import { llm, sendSms, stt, tts } from '../providers'
 import { openEmergency, handleEmergencyReply } from './emergency'
 import { handleReminderReply } from './scheduler'
-import { INITIAL_CONV, addTurn, demoNow, getApp, medicineById, verifiedMedicines } from './store'
+import { INITIAL_CONV, addTurn, demoNow, getApp, logMeal, medicineById, todayMeals, verifiedMedicines } from './store'
 
 export type Via = 'voice' | 'text' | 'tap'
 
@@ -95,6 +95,8 @@ export async function handleTranscript(text: string, via: Via, opts: HandleOpts 
       profileLang: st.patient.language,
       nowIso: istIso(now),
       interpret: opts.interpretOverride ? async () => opts.interpretOverride! : (i) => llm().interpret(i),
+      meals: todayMeals(st),
+      now,
     })
     await applyResult(result, trimmed)
   } finally {
@@ -119,7 +121,7 @@ export async function tapMedicine(medicineId: string): Promise<void> {
   tts.stop()
   const lang: TemplateLang = st.conv.lang ?? (st.patient.language === 'en' ? 'en' : 'hi')
   addTurn({ at: demoNow(), speaker: 'patient', text: `[${label(m)}]`, lang, via: 'tap' })
-  const ctx = { medicines: verifiedMedicines(), doses: todayDoses(st.medicines, demoNow(), st.doseLog), lang }
+  const ctx = { medicines: verifiedMedicines(), doses: todayDoses(st.medicines, demoNow(), st.doseLog), lang, meals: todayMeals(st), now: demoNow() }
   st.set({ lastTranscript: { text: label(m), via: 'tap' } })
   await applyResult(chooseByTap(st.conv, medicineId, ctx), '')
 }
@@ -159,6 +161,9 @@ async function applyEffect(e: Effect, lang: TemplateLang): Promise<void> {
       return
     case 'refill':
       await requestRefill(e.medicineId)
+      return
+    case 'meal':
+      logMeal(e.meal)
       return
     case 'emergency':
       return

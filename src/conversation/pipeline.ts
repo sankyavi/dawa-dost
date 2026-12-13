@@ -1,5 +1,5 @@
 // record → STT → [emergency check] → [unverified check] → interpret → state machine → reply
-import type { ConvState, DoseEvent, Interpretation, InterpretInput, Lang, Medicine } from '../../shared/types'
+import type { ConvState, DoseEvent, Interpretation, InterpretInput, Lang, Meal, Medicine } from '../../shared/types'
 import { detectEmergency } from './emergency'
 import { chooseReplyLang, detectLanguage, type TemplateLang } from './lang'
 import { matchMedicines } from './mockInterpret'
@@ -16,6 +16,9 @@ export interface PipelineInput {
   profileLang: Lang
   nowIso: string
   interpret: (input: InterpretInput) => Promise<Interpretation>
+  /** Today's meals and the demo clock (enable meal-aware replies). */
+  meals?: Partial<Record<Meal, number>>
+  now?: number
 }
 
 export interface PipelineResult extends StepResult {
@@ -44,7 +47,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
       ],
       input.profileLang,
     )
-  const ctx = (lang: TemplateLang) => ({ medicines: verified, doses: input.doses, lang })
+  const ctx = (lang: TemplateLang) => ({ medicines: verified, doses: input.doses, lang, meals: input.meals, now: input.now })
 
   // 1. Deterministic emergency net, before anything else.
   if (detectEmergency(input.transcript).matched) {

@@ -1,10 +1,11 @@
 import type { ExtractedMedicine, Medicine, TimeOfDay } from '../../../shared/types'
+import { MOCK_EXTRACTIONS, type SampleRx } from '../../domain/demo'
 import { mockInterpret } from '../../conversation/mockInterpret'
 import { COLORS, PURPOSES, STRIP_WORDS, TABLET_WORDS, TIMES_OF_DAY, canonicalOf, hasAny, normalize, words } from '../../conversation/normalize'
 import { mockSimpleExplanation } from '../../conversation/replyBuilder'
 import type { Llm } from '../interfaces'
 
-/** Matches /public/demo/prescription.jpg. The smudged Pantoprazole food instruction is flagged for review. */
+/** The original four-medicine sample (kept for tests). */
 export const MOCK_EXTRACTION: ExtractedMedicine[] = [
   { name: 'Metformin', strength: '500mg', dose: '1 tablet', times: ['morning', 'evening'], food: 'after', purpose: 'sugar', durationDays: 30, needsReview: [] },
   { name: 'Amlodipine', strength: '5mg', dose: '1 tablet', times: ['morning'], food: 'any', purpose: 'blood pressure', durationDays: 30, needsReview: [] },
@@ -13,7 +14,11 @@ export const MOCK_EXTRACTION: ExtractedMedicine[] = [
 ]
 
 const PURPOSE_LABEL: Record<string, string> = {
-  sugar: 'sugar', bp: 'blood pressure', cholesterol: 'cholesterol', acidity: 'acidity', thyroid: 'thyroid', pain: 'pain',
+  sugar: 'sugar', bp: 'blood pressure', cholesterol: 'cholesterol', acidity: 'acidity', thyroid: 'thyroid', pain: 'pain', calcium: 'calcium', infection: 'infection',
+}
+const WORD_NUM: Record<string, number> = {
+  ek: 1, one: 1, do: 2, two: 2, teen: 3, three: 3, char: 4, chaar: 4, four: 4, paanch: 5, panch: 5, five: 5, saat: 7, seven: 7,
+  das: 10, ten: 10, pandrah: 15, fifteen: 15, tees: 30, thirty: 30, 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'सात': 7, 'दस': 10,
 }
 const NUM: Record<string, number> = { ek: 1, one: 1, '1': 1, एक: 1, do: 2, two: 2, '2': 2, दो: 2, teen: 3, three: 3, '3': 3, तीन: 3 }
 
@@ -41,14 +46,23 @@ export function mockMerge(card: Medicine, transcript: string): Partial<Medicine>
   })
   if (hasAny(t, ['aadhi goli', 'आधी गोली', 'half tablet'])) out.dose = 'half tablet'
 
-  const purpose = canonicalOf(PURPOSES, t)[0]
+  // "ye/yeh <purpose> ki/wali goli" names the medicine; another purpose ("calcium wali ke saath nahi") is about a different one.
+  const intro = /(?:^|\s)(?:ye|yeh|यह|ये)\s+(\p{L}+)\s+(?:ki|की|wali|waali|वाली)/u.exec(t)
+  const ownPurpose = canonicalOf(PURPOSES, card.purpose)[0]
+  const introPurpose = intro ? canonicalOf(PURPOSES, intro[1]!)[0] : undefined
+  const said = canonicalOf(PURPOSES, t)
+  const purpose = introPurpose ?? (ownPurpose && said.includes(ownPurpose) ? ownPurpose : said[0])
   if (purpose) out.purpose = PURPOSE_LABEL[purpose] ?? purpose
 
-  const nick = /(\p{L}+)\s+(wali|waali|वाली)/u.exec(t)
-  if (nick && !['ki', 'की', 'yeh', 'यह'].includes(nick[1]!)) {
-    const nn = `${nick[1]} wali`
-    if (!card.nicknames.some((x) => normalize(x).includes(normalize(nn)))) out.nicknames = [...card.nicknames, nn]
+  const nicks = [...t.matchAll(/(\p{L}+)\s+(?:wali|waali|वाली)/gu)].map((m) => m[1]!).filter((w) => !['ki', 'की', 'yeh', 'यह', 'ye', 'ये'].includes(w))
+  const aboutThis = (w: string) => {
+    const p = canonicalOf(PURPOSES, w)[0]
+    return intro?.[1] === w || normalize(card.name).startsWith(w) || (!!p && (p === ownPurpose || p === introPurpose))
   }
+  const found = nicks.find(aboutThis)
+  // "ye thyroid ki goli hai" → "thyroid wali"
+  const nn = found ? `${found} wali` : intro && introPurpose ? `${intro[1]} wali` : undefined
+  if (nn && !card.nicknames.some((x) => normalize(x).includes(normalize(nn)))) out.nicknames = [...card.nicknames, nn]
 
   const look: { tablet?: string; strip?: string } = {}
   ws.forEach((w, i) => {
@@ -64,8 +78,9 @@ export function mockMerge(card: Medicine, transcript: string): Partial<Medicine>
   })
   if (look.tablet || look.strip) out.appearance = { tablet: look.tablet ?? card.appearance.tablet, strip: look.strip ?? card.appearance.strip }
 
-  const dur = /(\d+)\s*(din|days|day|दिन)/u.exec(t)
-  if (dur) out.durationDays = Number(dur[1])
+  const dur = /(\p{L}+|\d+)\s*(?:din|days|day|दिन)/u.exec(t)
+  const days = dur ? (/^\d+$/.test(dur[1]!) ? Number(dur[1]) : WORD_NUM[dur[1]!]) : undefined
+  if (days) out.durationDays = days
   return out
 }
 
@@ -75,12 +90,23 @@ export const SAMPLE_CHEMIST_NOTES: string[] = [
   'Yeh sugar wali goli hai. Ek goli subah nashte ke baad aur ek raat khane ke baad. Safed goli, laal strip.',
   'Yeh BP wali goli hai. Roz subah ek goli. Chhoti safed goli, laal strip.',
   'Yeh cholesterol wali hai. Raat ko sone se pehle ek goli. Gulabi goli, silver strip.',
+  // Demo script (scenes 2 and 7)
+  'Ye thyroid ki goli hai. Subah khali pet, saade chhe baje. Aadhe ghante baad nashta. Calcium wali ke saath nahi, chaar ghante ka gap rakhna.',
+  'Teen din ki hai, roz raat ek. Poora course khatam karna.',
+  'Ye calcium ki goli hai. Dopahar ko khane ke baad ek goli.',
 ]
 
+/** The note the mock picker starts on for each medicine. */
+export function sampleNoteFor(name: string): string {
+  const n = normalize(name)
+  const i = n.startsWith('thyronorm') ? 4 : n.startsWith('azithro') ? 5 : n.startsWith('calcium') ? 6 : n.startsWith('metformin') ? 1 : n.startsWith('amlodipine') ? 2 : n.startsWith('atorva') ? 3 : 0
+  return SAMPLE_CHEMIST_NOTES[i]!
+}
+
 export const mockLlm: Llm = {
-  async extractPrescription() {
+  async extractPrescription(_image, sample) {
     await new Promise((r) => setTimeout(r, 900))
-    return structuredClone(MOCK_EXTRACTION)
+    return structuredClone(MOCK_EXTRACTIONS[(sample ?? 'visit1') as SampleRx] ?? MOCK_EXTRACTIONS.visit1)
   },
   async mergeVoiceNote(card, transcript) {
     return mockMerge(card, transcript)
