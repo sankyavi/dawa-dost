@@ -65,7 +65,7 @@ function gapMeal(m: Medicine): Meal | undefined {
 }
 
 /** Food words for a dose line: "खाली पेट, नाश्ते से आधा घंटा पहले" when the chemist gave the gap. */
-function foodText(m: Medicine, lang: T): string {
+export function foodText(m: Medicine, lang: T): string {
   const meal = gapMeal(m)
   if (!meal) return FOOD[m.food][lang]
   return lang === 'hi'
@@ -94,6 +94,11 @@ const PURPOSE_TEXT: Record<string, { hi: string; en: string; hiWali: string; enF
 function purposeInfo(m: Medicine) {
   const key = canonicalOf(PURPOSES, m.purpose)[0]
   return key ? PURPOSE_TEXT[key] : undefined
+}
+/** "शुगर वाली" / "for sugar": how she names it; the purpose as written when it isn't a known one. */
+export function purposeWali(m: Medicine, lang: T): string {
+  const p = purposeInfo(m)
+  return p ? (lang === 'hi' ? p.hiWali : p.enFor) : m.purpose
 }
 export function purposeText(m: Medicine, lang: T): string {
   const p = purposeInfo(m)

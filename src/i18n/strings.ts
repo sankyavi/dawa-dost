@@ -8,9 +8,24 @@ export const uiLang = (l: Lang): UiLang => (l === 'en' ? 'en' : 'hi')
 
 const S = {
   hello: { hi: 'नमस्ते, {name} जी', en: 'Hello, {name}' },
+  greet_morning: { hi: 'सुप्रभात', en: 'Good morning' },
+  greet_afternoon: { hi: 'नमस्ते', en: 'Good afternoon' },
+  greet_evening: { hi: 'नमस्ते', en: 'Good evening' },
+  todayMeds: { hi: 'आज की दवाइयाँ', en: "Today's medicines" },
+  progress: { hi: '{n} में से {k} ली', en: '{k} of {n} taken' },
+  slot_morning: { hi: 'सुबह', en: 'Morning' },
+  slot_afternoon: { hi: 'दोपहर', en: 'Afternoon' },
+  slot_evening: { hi: 'शाम', en: 'Evening' },
+  slot_night: { hi: 'रात', en: 'Night' },
+  newRxQ: { hi: 'नई पर्ची मिली?', en: 'New prescription?' },
+  newRxSub: { hi: 'आपके केमिस्ट जोड़ेंगे।', en: 'Your chemist adds it.' },
+  navToday: { hi: 'आज', en: 'Today' },
+  close: { hi: 'बंद करें', en: 'Close' },
+  navAll: { hi: 'दवाइयाँ', en: 'All' },
+  micAsk: { hi: 'बोलकर पूछें', en: 'Ask' },
+  langShort: { hi: 'हिं · EN', en: 'EN · हिं' },
   switchLang: { hi: 'English', en: 'हिन्दी' },
   switchLangLabel: { hi: 'Switch to English', en: 'हिन्दी में बदलें' },
-  todayMeds: { hi: 'आज की दवाइयाँ', en: "Today's medicines" },
   takeNow: { hi: 'अभी लेनी है', en: 'Take now' },
   missed: { hi: 'छूट गई?', en: 'Missed?' },
   missedHint: { hi: 'ली थी तो बताइए। नहीं ली, तो दोगुनी मत लीजिए।', en: "Tell us if you took it. If not, don't take a double dose." },
@@ -27,7 +42,7 @@ const S = {
   back: { hi: 'वापस', en: 'Back' },
   about: { hi: 'जानकारी', en: 'About' },
   // Status words (U4): never red; red is kept for emergencies.
-  st_upcoming: { hi: 'बाद में', en: 'Later' },
+  st_upcoming: { hi: 'आने वाली', en: 'Later' },
   st_due: { hi: 'अभी लें', en: 'Due now' },
   st_taken: { hi: 'ले ली', en: 'Taken' },
   st_snoozed: { hi: 'थोड़ी देर में', en: 'Snoozed' },
@@ -123,6 +138,17 @@ export function useUiLang(): UiLang {
 }
 
 /** `const tr = useT(); tr('taken')` — labels in the patient's language. */
+/**
+ * Bilingual label (design system): the patient's language first, English after a middle dot, so a
+ * son or daughter can help. English UI shows English only.
+ */
+export function bi(key: StringKey, lang: UiLang, vars: Record<string, string | number> = {}): string {
+  const en = t(key, 'en', vars)
+  if (lang === 'en') return en
+  const hi = t(key, 'hi', vars)
+  return hi === en ? hi : `${hi} · ${en}`
+}
+
 export function useT(): (key: StringKey, vars?: Record<string, string | number>) => string {
   const lang = useUiLang()
   return (key, vars) => t(key, lang, vars)

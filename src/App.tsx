@@ -1,5 +1,4 @@
 import { Suspense, lazy, useEffect, useRef } from 'react'
-import { LogoMark } from './components/LogoMark'
 import { useApp } from './store/store'
 import { PatientHome } from './screens/PatientHome'
 import { EmergencyPanel } from './screens/EmergencyPanel'
@@ -8,10 +7,8 @@ import { StartGate } from './components/StartGate'
 import { Handoff } from './screens/Handoff'
 import { Setup } from './screens/Setup'
 import { requestHandBack } from './store/handoff'
-import { formatClock } from './conversation/replyBuilder'
-import { useT, useUiLang } from './i18n/strings'
+import { useT } from './i18n/strings'
 import { go } from './lib/route'
-import { useNow } from './lib/useNow'
 
 const DemoControls = lazy(() => import('./screens/DemoControls').then((m) => ({ default: m.DemoControls })))
 const Chemist = lazy(() => import('./screens/Chemist').then((m) => ({ default: m.Chemist })))
@@ -92,8 +89,7 @@ function Header({ inert }: { inert: boolean }) {
   const language = useApp((s) => s.patient.language)
   const set = useApp((s) => s.set)
   const tr = useT()
-  const ui = useUiLang()
-  const now = useNow(15000)
+  const settingsOpen = useApp((s) => !!s.settingsOpen)
   const taps = useRef<number[]>([])
   // Tapping the logo/name always goes to the patient's Home screen (from Chemist, History, anywhere).
   // Five quick taps still open the Demo controls.
@@ -111,11 +107,16 @@ function Header({ inert }: { inert: boolean }) {
     set({ patient: { ...p, language: language === 'en' ? 'hi' : 'en' }, conv: { ...useApp.getState().conv, lang: undefined } })
   }
   return (
-    <header inert={inert} className="sticky top-0 z-20 border-b border-line bg-paper/95 px-4 pt-[max(env(safe-area-inset-top),0.25rem)] pb-1 backdrop-blur">
+    <header inert={inert} className="sticky top-0 z-20 bg-ground/95 px-4 pt-[max(env(safe-area-inset-top),0.25rem)] pb-1 backdrop-blur">
       <div className="flex items-center justify-between gap-2">
         <button onClick={onLogo} className="flex min-h-12 items-center gap-2 text-left" aria-label="DawaDost — Home">
-          <LogoMark className="h-9 w-9" />
-          <span className="text-2xl font-extrabold tracking-tight text-accent-2">DawaDost</span>
+          <span aria-hidden className="grid h-10 w-10 place-items-center rounded-[12px] bg-accent text-paper">
+            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          </span>
+          <span className="leading-[1.1]">
+            <span className="block text-xl font-bold">DawaDost</span>
+            <span lang="hi" className="block text-sm leading-[1.1] text-ink-2">दवादोस्त</span>
+          </span>
         </button>
         <div className="flex items-center gap-2">
           {role === 'chemist' ? (
@@ -127,10 +128,20 @@ function Header({ inert }: { inert: boolean }) {
             </>
           ) : (
             <>
-              <button onClick={switchLang} aria-label={tr('switchLangLabel')} lang={ui === 'hi' ? 'en' : 'hi'} className="min-h-12 rounded-xl border-2 border-line px-3 text-base font-bold">
-                {tr('switchLang')}
+              <button
+                onClick={() => {
+                  go('patient', 'home')
+                  set({ settingsOpen: !useApp.getState().settingsOpen })
+                }}
+                aria-label={tr('settings')}
+                aria-expanded={settingsOpen}
+                className={`h-11 min-w-11 rounded-full border px-2 text-lg font-semibold ${settingsOpen ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-card'}`}
+              >
+                Aa
               </button>
-              <time className="text-base font-bold text-ink-2 tabular-nums">{formatClock(now, ui)}</time>
+              <button onClick={switchLang} aria-label={tr('switchLangLabel')} className="h-11 rounded-full border border-line bg-card px-3.5 text-[17px] font-semibold">
+                {tr('langShort')}
+              </button>
             </>
           )}
         </div>

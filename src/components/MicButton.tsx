@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { startRecording, stopRecording } from '../audio/recorder'
 import { tts, useRealStt } from '../providers'
 import { handleAudio } from '../store/conversation'
-import { useT } from '../i18n/strings'
+import { bi, useT, useUiLang } from '../i18n/strings'
 import { buzz } from '../lib/haptics'
 import { useApp } from '../store/store'
 import { Waveform } from './Waveform'
@@ -15,11 +15,13 @@ type Mode = 'idle' | 'listening'
  * beside it, so the bar stays short. Status lines are kept short so the frame never changes size.
  */
 /** `quiet`: another button is this screen's one action, so the mic is outlined instead of filled. */
-export function MicButton({ quiet = false }: { quiet?: boolean }) {
+/** `dock`: the Home bottom bar (design screen 1): the button raised in the middle, its state under it. */
+export function MicButton({ quiet = false, dock = false }: { quiet?: boolean; dock?: boolean }) {
   const busy = useApp((s) => s.busy)
   const transcribing = useApp((s) => s.transcribing)
   const sttError = useApp((s) => s.sttError)
   const tr = useT()
+  const ui = useUiLang()
   const [mode, setMode] = useState<Mode>('idle')
   const [toggled, setToggled] = useState(false)
   const [micError, setMicError] = useState(false)
@@ -99,43 +101,62 @@ export function MicButton({ quiet = false }: { quiet?: boolean }) {
       ? tr(sttError === 'network' ? 'sttErr_network' : sttError === 'too_long' ? 'sttErr_too_long' : 'sttErr_server')
       : ''
 
+  const button = (
+    <button
+      type="button"
+      aria-label={listening ? tr('micAriaStop') : tr('micAriaStart')}
+      aria-pressed={listening}
+      disabled={busy}
+      onPointerDown={onDown}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onKeyDown={onKey}
+      onContextMenu={(e) => e.preventDefault()}
+      className={`no-callout relative grid place-items-center rounded-full transition disabled:opacity-60 ${dock ? 'h-[84px] w-[84px] shadow-[0_0_0_8px_var(--color-accent-soft),0_10px_24px_rgba(61,59,184,0.3)]' : 'h-24 w-24'} ${listening ? 'bg-accent-2 text-paper' : quiet ? 'border-[3px] border-accent bg-card text-accent' : 'bg-accent text-paper active:scale-95'}`}
+    >
+      {busy ? (
+        <span className="h-9 w-9 animate-spin rounded-full border-4 border-current border-t-transparent" aria-hidden />
+      ) : (
+        <svg viewBox="0 0 24 24" className={dock ? 'h-9 w-9' : 'h-12 w-12'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+          <rect x="9" y="3" width="6" height="11" rx="3" fill={listening ? 'currentColor' : 'none'} />
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+        </svg>
+      )}
+    </button>
+  )
+  const ring = listening && <span aria-hidden className="listening-ring absolute inset-0 rounded-full bg-accent" />
+  // While listening the waveform takes the sub-line's place, so the frame never changes height.
+  const subLine = listening ? (
+    <div className="mt-1 h-7"><Waveform active /></div>
+  ) : errorLine ? (
+    <p className="mt-1 text-base leading-snug font-bold text-saffron">{errorLine}</p>
+  ) : (
+    sub && <p className="mt-1 text-lg text-ink-2">{sub}</p>
+  )
+
+  if (dock)
+    return (
+      <div className="flex min-w-0 flex-col items-center text-center text-ink">
+        <div className="relative -mt-[34px] shrink-0">
+          {ring}
+          {button}
+        </div>
+        <div className="mt-1.5 w-full" aria-live="polite">
+          <p className="text-base leading-tight font-bold">{busy || listening ? title : bi('micAsk', ui)}</p>
+          {(busy || listening || errorLine) && <div className="[&>p]:text-sm [&>p]:leading-snug">{subLine}</div>}
+        </div>
+      </div>
+    )
+
   return (
     <div className="flex items-center gap-4 text-ink">
       <div className="relative shrink-0">
-        {listening && <span aria-hidden className="listening-ring absolute inset-0 rounded-full bg-accent" />}
-        <button
-          type="button"
-          aria-label={listening ? tr('micAriaStop') : tr('micAriaStart')}
-          aria-pressed={listening}
-          disabled={busy}
-          onPointerDown={onDown}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          onKeyDown={onKey}
-          onContextMenu={(e) => e.preventDefault()}
-          className={`no-callout relative grid h-24 w-24 place-items-center rounded-full transition disabled:opacity-60 ${listening ? 'bg-saffron text-paper shadow-[0_5px_0_0_#7c3a06]' : quiet ? 'border-[3px] border-accent bg-card text-accent' : 'bg-accent text-paper active:translate-y-1'}`}
-        >
-          {busy ? (
-            <span className="h-9 w-9 animate-spin rounded-full border-4 border-current border-t-transparent" aria-hidden />
-          ) : (
-            <svg viewBox="0 0 24 24" className="h-12 w-12" fill="currentColor" aria-hidden>
-              <rect x="8.5" y="2.5" width="7" height="12.5" rx="3.5" />
-              <path d="M5 11.5a7 7 0 0 0 14 0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              <path d="M12 18.5v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          )}
-        </button>
+        {ring}
+        {button}
       </div>
       <div className="min-w-0 flex-1" aria-live="polite">
         <p className="text-xl leading-tight font-extrabold">{title}</p>
-        {/* While listening the waveform takes the sub-line's place, so the frame never changes height. */}
-        {listening ? (
-          <div className="mt-1 h-7"><Waveform active /></div>
-        ) : errorLine ? (
-          <p className="mt-1 text-base leading-snug font-bold text-saffron">{errorLine}</p>
-        ) : (
-          sub && <p className="mt-1 text-lg text-ink-2">{sub}</p>
-        )}
+        {subLine}
       </div>
     </div>
   )

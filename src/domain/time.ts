@@ -36,3 +36,12 @@ export function formatShortDate(iso: string): string {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   return `${d.getUTCDate()} ${months[d.getUTCMonth()]}`
 }
+
+export const istHour = (ms: number): number => istParts(ms).hh
+
+/** "Sat, 13 Dec" in India time. English in both languages: it sits on the English line. */
+export function formatDay(ms: number): string {
+  const d = new Date(ms + IST_OFFSET_MS)
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  return `${days[d.getUTCDay()]}, ${formatShortDate(new Date(ms).toISOString())}`
+}

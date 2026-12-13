@@ -93,6 +93,8 @@ export interface AppState extends Persisted {
   exitAsk?: boolean
   /** The family reopened setup from the "i" panel (A8). */
   editingSetup?: boolean
+  /** The Aa panel on Home: text size, edit setup, disclaimer. Not saved. */
+  settingsOpen?: boolean
   set: (p: Partial<AppState>) => void
 }
 
